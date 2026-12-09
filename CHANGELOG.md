@@ -8,6 +8,10 @@ pull request.
 
 ## [Unreleased]
 
+### Changed
+
+- The Wolfram pin moves from v0.45.0 to v0.57.0, the newest Wolfram release, in CI, the release check and the flow check. ([#211](https://github.com/ewanc26/platinum/issues/211))
+
 ### Added
 
 - Posting, replying and quoting now go through the Mac's own signed-in session, so they work without a paired bridge. The post is written straight to your PDS with its links, mentions and hashtags marked, a reply keeps its thread root, a quote uses the AppView's copy of the post, and a reply gate is set under the post's own record key. The bridge still posts when nobody is signed in natively. ([#198](https://github.com/ewanc26/platinum/issues/198))
