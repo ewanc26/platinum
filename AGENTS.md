@@ -301,9 +301,9 @@ Do not retain complete feeds, images or HTTP responses indefinitely without a cl
 
 Wolfram is the AT Protocol transport boundary used by Platinum.
 
-The Mac OS 9 transport is provided by the `0.26.0` release line and its Mac OS 9/Open Transport support; 0.26.0 is the minimum. CI builds the transport against v0.45.0 (`ref:` in `.github/workflows/ci.yml`) and diffs the bridge's vectors against that release.
+The Mac OS 9 transport is provided by the `0.26.0` release line and its Mac OS 9/Open Transport support; 0.26.0 is the minimum. CI builds the transport against v0.57.0 (`ref:` in `.github/workflows/ci.yml`) and diffs the bridge's vectors against that release.
 
-The native bridge in `native/` links Wolfram's host library, which CI builds from v0.45.0, the release the `native-bridge` job pins. The addon and transport jobs pin the same release today, but they remain separate dependencies: bump them deliberately, not as a side effect of an unrelated change.
+The native bridge in `native/` links Wolfram's host library, which CI builds from v0.57.0, the release the `native-bridge` job pins. The addon and transport jobs pin the same release today, but they remain separate dependencies: bump them deliberately, not as a side effect of an unrelated change.
 
 The bridge runs its update contract (manifest parsing, version comparison,
 SHA-256, signature verification), the parsers of the hosted OAuth node's
@@ -315,7 +315,7 @@ release is pinned in `ci.yml` (the bridge and release-dry-run jobs) and that pin
 appears in README.md; bump the pin, README and this file together in the same
 PR.
 
-As of v0.45.0 the addon also exposes Wolfram's chat group helpers, age
+As of v0.57.0 the addon also exposes Wolfram's chat group helpers, age
 assurance and notification v2 surfaces. The bridge does not call those yet, so
 this bump removes no bridge-side copy. The surfaces it does consume instead of
 its own copies are the update contract, the hosted OAuth node's pairing parsers
@@ -865,7 +865,7 @@ merge-commit checks are Wolfram's (`flow / conventions`, `.github/workflows/flow
   `Changelog: none — <reason>` in its body.
 - Releases: tag `vX.Y.Z` after bumping `bridge/package.json` and adding a
   `CHANGELOG.md` section. `release-check` reads that version and calls Wolfram's
-  reusable release check pinned to v0.45.0; it rejects a mismatch, a tag off
+  reusable release check pinned to v0.57.0; it rejects a mismatch, a tag off
   `main`, a missing changelog section or a red `CI gate`. Publish nothing from CI.
 - Feature status lives in `docs/parity.tsv`; `docs/PARITY.md` is generated from it
   with `tools/check-parity.sh --write`. A feature is `implemented` only with a
