@@ -12,6 +12,6 @@ permissions:
 
 jobs:
   flow:
-    uses: ewanc26/wolfram/.github/workflows/flow-reusable.yml@v0.45.0
+    uses: ewanc26/wolfram/.github/workflows/flow-reusable.yml@v0.57.0
     with:
-      canon_ref: v0.45.0
+      canon_ref: v0.57.0
