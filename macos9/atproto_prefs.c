@@ -131,8 +131,6 @@ wf_status platinum_prefs_muted_parse(const char *body,
     return WF_OK;
 }
 
-/* ---- saved custom feeds ------------------------------------------------ */
-
 /* A saved feed is a feed generator record, not the timeline or a list. */
 static int prefs_is_feed_uri(const char *uri)
 {

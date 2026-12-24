@@ -30,8 +30,6 @@ static void check(int condition, const char *what)
     }
 }
 
-/* ---- the fake file system ---------------------------------------------- */
-
 #define FAKE_FILES 4
 #define FAKE_BYTES 16384
 
@@ -191,8 +189,6 @@ OSErr FSRead(short refNum, long *count, void *buffPtr)
     handles[refNum].mark += *count;
     return noErr;
 }
-
-/* ---- tests ------------------------------------------------------------- */
 
 static const unsigned char kName[] = { 4, 't', 'e', 's', 't' };
 

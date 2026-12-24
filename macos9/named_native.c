@@ -191,8 +191,6 @@ wf_status platinum_named_lists_native(platinum_people *people,
     return named_lists_page(people, client);
 }
 
-/* ---- a saved feed's posts ---------------------------------------------- */
-
 static int named_view_is_muted(platinum_json post_view, void *userdata)
 {
     return platinum_timeline_view_is_muted(
@@ -369,8 +367,6 @@ wf_status platinum_named_feed_more_native(platinum_thread *thread,
         return WF_ERR_INVALID_ARG;
     return named_feed_page(thread, client, 1, dropped);
 }
-
-/* ---- a list's members --------------------------------------------------- */
 
 static wf_status named_members_page(platinum_people *people,
                                     platinum_atproto_client *client,

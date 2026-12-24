@@ -5,10 +5,6 @@
 #include "wolfram/macos9_tls.h"
 #include "wolfram_stub.h"
 
-/* ------------------------------------------------------------------ */
-/* Recorded calls                                                      */
-/* ------------------------------------------------------------------ */
-
 char last_url[512];
 char last_body[512];
 char last_auth[256];
@@ -34,10 +30,6 @@ static void run_script(int method, const char *url, const char *body)
     if (fake_script != NULL)
         fake_script(fake_call_count, method, url, body);
 }
-
-/* ------------------------------------------------------------------ */
-/* Wolfram transport stubs                                             */
-/* ------------------------------------------------------------------ */
 
 static char *stub_strdup(const char *value)
 {

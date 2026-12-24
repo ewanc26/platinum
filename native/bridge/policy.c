@@ -278,8 +278,6 @@ int platinum_policy_validate_service(const char *input, char *out_origin, size_t
     return PLATINUM_POLICY_OK;
 }
 
-/* ---- failure limiter ---------------------------------------------------- */
-
 /* Keys are compared on their first PLATINUM_LIMITER_KEY_LEN - 1 bytes. */
 static int find_slot(const platinum_failure_limiter *l, const char *key)
 {

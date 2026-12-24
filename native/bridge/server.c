@@ -312,8 +312,6 @@ dispatch_inner(const platinum_server_ctx *ctx, const char *method,
         agent = NULL;
     }
 
-    /* --- GET routes --- */
-
     if (id == PLATINUM_ROUTE_PROFILE) {
         actor = query_value(target, "actor", actor_buf, sizeof actor_buf);
         return platinum_route_profile(agent, platinum_profile_fetch_live, actor, out, cap);
@@ -477,8 +475,6 @@ dispatch_inner(const platinum_server_ctx *ctx, const char *method,
         const char *uri = query_value(target, "uri", uri_buf, sizeof uri_buf);
         return platinum_route_thread_view(agent, platinum_thread_fetch_live, uri, out, cap);
     }
-
-    /* --- POST routes --- */
 
     if (id == PLATINUM_ROUTE_POST) {
         if (body_len > ctx->max_body_bytes) {
