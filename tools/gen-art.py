@@ -67,8 +67,6 @@ def logo_svg():
     )
 
 
-# ---- Classic Mac icon family -------------------------------------------------
-
 def system_palette():
     """The Mac OS 8-bit system palette (clut 8): a 6x6x6 cube, ramps, then black."""
     cube = [0xFF, 0xCC, 0x99, 0x66, 0x33, 0x00]

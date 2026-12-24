@@ -53,10 +53,6 @@ static void check_status(wf_status got, wf_status want, const char *what)
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Tests                                                               */
-/* ------------------------------------------------------------------ */
-
 static void reset_fake(long http_status, const char *body, int status)
 {
     fake_http_status = http_status;

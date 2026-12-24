@@ -79,11 +79,6 @@ static void test_refusals(void)
           "NULL is safe");
 }
 
-
-/* ------------------------------------------------------------------ */
-/* Native publish                                                      */
-/* ------------------------------------------------------------------ */
-
 #define MAX_CALLS 8
 
 /* What each scripted transport call asked for, and what it answers. */

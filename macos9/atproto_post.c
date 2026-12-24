@@ -16,10 +16,6 @@
 #define POST_COLLECTION "app.bsky.feed.post"
 #define GATE_COLLECTION "app.bsky.feed.threadgate"
 
-/* ------------------------------------------------------------------ */
-/* Facets                                                              */
-/* ------------------------------------------------------------------ */
-
 /* Wolfram's richtext.h boundary: start of text, white space or "(". */
 static int facet_boundary(const char *text, size_t at)
 {
@@ -290,10 +286,6 @@ char *platinum_atproto_post_facets(const char *utf8_text,
     return out;
 }
 
-/* ------------------------------------------------------------------ */
-/* Record bodies                                                       */
-/* ------------------------------------------------------------------ */
-
 static int post_valid_cid(const char *cid)
 {
     const char *scan;
@@ -496,10 +488,6 @@ wf_status platinum_atproto_threadgate_body(const char *repo_did,
             repo_did, rkey, post_uri, allow, created_at);
     return WF_OK;
 }
-
-/* ------------------------------------------------------------------ */
-/* Publishing                                                          */
-/* ------------------------------------------------------------------ */
 
 static wf_status post_timestamp(char *out, size_t cap)
 {

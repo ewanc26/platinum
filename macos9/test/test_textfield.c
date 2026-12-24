@@ -24,8 +24,6 @@ static void check(int condition, const char *what)
     }
 }
 
-/* ---- a fake TextEdit ---------------------------------------------------- */
-
 static char fake_text[2048];
 static char *fake_text_ptr = fake_text;
 static Handle fake_text_handle = &fake_text_ptr;
@@ -96,8 +94,6 @@ void SetPort(GrafPtr port) { (void)port; }
 SignedByte HGetState(Handle h) { (void)h; return 0; }
 void HSetState(Handle h, SignedByte s) { (void)h; (void)s; }
 void HLock(Handle h) { (void)h; }
-
-/* ---- tests -------------------------------------------------------------- */
 
 static EventRecord key_event(int ch, unsigned long modifiers)
 {
