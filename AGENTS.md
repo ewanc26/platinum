@@ -574,6 +574,8 @@ Treat malformed JSON, missing fields, unsupported protocol versions, expired pai
 
 ## 13. Build and validation
 
+Build incrementally: keep build directories and caches and rebuild only what changed. When a step fails, fix that step and resume; never restart the whole build for one failure.
+
 ### Bridge
 
 From `bridge/`:
