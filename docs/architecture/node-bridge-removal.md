@@ -99,10 +99,10 @@ tool reads nothing else), **not written in C yet** (it could be), and **data**
 |---|---|---|---|
 | `bridge/package.json`, `tsconfig.json`, `.env.example`, `.gitignore` | 4 | goes with the Node bridge | npm and TypeScript configuration |
 | `bridge/test/*.ts` | 21 | goes with the Node bridge | tests of the Node code; check each behaviour has a C test before deleting |
-| `bridge/test/vectors/**` | 7 | data | JSON shared with Wolfram, read by C checks too; move, do not rewrite |
-| `.github/workflows/*.yml` | 5 | format fixed by a tool | [GitHub Actions reads workflows only as YAML](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax). The shell in their `run:` steps could call C programs |
+| `bridge/test/vectors/**` | 7 | data | JSON. C checks read the image vectors and CI compares the rest with Wolfram's; move, do not rewrite |
+| `.github/workflows/*.yml` | 5 | format fixed by a tool | GitHub Actions reads workflows only as YAML. The shell in their `run:` steps could call C programs |
 | `.github/ISSUE_TEMPLATE/*.yml`, `.github/dependabot.yml` | 11 | format fixed by a tool | GitHub reads these as YAML |
-| `.github/labels.yml`, `repo-metadata.yml` | 2 | data | shared with Wolfram and compared byte for byte |
+| `.github/labels.yml`, `repo-metadata.yml` | 2 | data | CI compares their shared `core` blocks with Wolfram's |
 | `macos9/CMakeLists.txt` | 1 | format fixed by a tool | `tools/build-macos9.sh` builds through Retro68's CMake toolchain files and CMake reads only its own language. Dropping CMake would mean writing our own build driver: possible, not planned |
 | `native/bridge/Makefile` | 1 | format fixed by a tool | Make syntax; same remark |
 | `macos9/resources/icon.r` | 1 | format fixed by a tool | Rez input, compiled by Retro68's `add_application`; generated, so the generator is the code |
