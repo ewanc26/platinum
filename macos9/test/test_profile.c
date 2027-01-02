@@ -258,14 +258,14 @@ static void test_native_profile(void)
     check(platinum_profile_set_relation_native(&profile, client,
                                                 PLATINUM_RELATION_MUTE, 0) == WF_OK &&
               profile.muted == 0 &&
-              strcmp(last_nsid, "app.bsky.actor.unmute") == 0,
-          "native unmute calls actor.unmute");
+              strcmp(last_nsid, "app.bsky.graph.unmuteActor") == 0,
+          "native unmute calls graph.unmuteActor");
     check(platinum_profile_set_relation_native(&profile, client,
                                                 PLATINUM_RELATION_MUTE, 1) == WF_OK &&
               profile.muted == 1 &&
-              strcmp(last_nsid, "app.bsky.actor.mute") == 0 &&
+              strcmp(last_nsid, "app.bsky.graph.muteActor") == 0 &&
               strcmp(last_body, "{\"actor\":\"did:plc:bob\"}") == 0,
-          "native mute calls actor.mute with the actor DID");
+          "native mute calls graph.muteActor with the actor DID");
 
     check(platinum_profile_set_relation_native(&profile, client,
                                                 PLATINUM_RELATION_BLOCK, 0) == WF_OK &&

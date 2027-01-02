@@ -532,7 +532,7 @@ wf_status platinum_atproto_mute(platinum_atproto_client *client,
 
     sprintf(body, "{\"actor\":\"%s\"}", escaped);
     return platinum_atproto_client_post(
-        client, on ? "app.bsky.actor.mute" : "app.bsky.actor.unmute", body,
+        client, on ? "app.bsky.graph.muteActor" : "app.bsky.graph.unmuteActor", body,
         out);
 }
 
