@@ -22,7 +22,7 @@ pull request.
 
 ### Fixed
 
-- The PowerPC application now asks for enough memory: 3 MB, and no less than 2.5 MB. With the old 1 MB, loading older posts and refreshing ran out of memory in an emulated Mac OS 9 guest. (PRNUM)
+- The PowerPC application now asks for enough memory: 3 MB, and no less than 2.5 MB. With the old 1 MB, loading older posts and refreshing ran out of memory in an emulated Mac OS 9 guest. ([#255](https://github.com/ewanc26/platinum/pull/255))
 - The main window now repaints after another window has closed, such as Sign In. Until then refreshing and moving the selection looked like they did nothing. ([#253](https://github.com/ewanc26/platinum/pull/253))
 - Down on the last row now loads older posts, and Command-L, E, J, T and I now act on the selected post. Until then the keys did nothing; only the menus worked. ([#253](https://github.com/ewanc26/platinum/pull/253))
 - The Add Muted Word menu item ends in an ellipsis, since it opens a window that asks for the word. ([#252](https://github.com/ewanc26/platinum/pull/252))
