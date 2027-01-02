@@ -1,6 +1,7 @@
 /* The notifications route: limit and cursor rules, JSON, and failures. */
 #include "notifications_route.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,168 @@ static int failures = 0;
 static int checks = 0;
 
 #define CHECK(cond) do { checks++; if (!(cond)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+/*
+ * A strict JSON syntax check (RFC 8259), so a body with a missing brace or a
+ * stray comma fails here even when every strstr fragment is present. It checks
+ * syntax only; the field names and values are checked by the strstr tests.
+ */
+static const char *jp;
+
+static void
+json_space(void)
+{
+    while (*jp == ' ' || *jp == '\t' || *jp == '\n' || *jp == '\r') jp++;
+}
+
+static int json_value(int depth);
+
+static int
+json_string(void)
+{
+    if (*jp != '"') return 0;
+    jp++;
+    while (*jp != '"') {
+        unsigned char c = (unsigned char) *jp;
+        int k;
+
+        if (c == '\0' || c < 0x20) return 0;
+        if (c != '\\') {
+            jp++;
+            continue;
+        }
+        jp++;
+        if (*jp == 'u') {
+            for (k = 1; k <= 4; k++) {
+                if (!isxdigit((unsigned char) jp[k])) return 0;
+            }
+            jp += 5;
+        } else if (*jp != '\0' && strchr("\"\\/bfnrt", *jp) != NULL) {
+            jp++;
+        } else {
+            return 0;
+        }
+    }
+    jp++;
+    return 1;
+}
+
+static int
+json_number(void)
+{
+    if (*jp == '-') jp++;
+    if (*jp == '0') {
+        jp++;
+    } else if (isdigit((unsigned char) *jp)) {
+        while (isdigit((unsigned char) *jp)) jp++;
+    } else {
+        return 0;
+    }
+    if (*jp == '.') {
+        jp++;
+        if (!isdigit((unsigned char) *jp)) return 0;
+        while (isdigit((unsigned char) *jp)) jp++;
+    }
+    if (*jp == 'e' || *jp == 'E') {
+        jp++;
+        if (*jp == '+' || *jp == '-') jp++;
+        if (!isdigit((unsigned char) *jp)) return 0;
+        while (isdigit((unsigned char) *jp)) jp++;
+    }
+    return 1;
+}
+
+static int
+json_literal(const char *word)
+{
+    size_t n = strlen(word);
+    if (strncmp(jp, word, n) != 0) return 0;
+    jp += n;
+    return 1;
+}
+
+static int
+json_object(int depth)
+{
+    jp++;
+    json_space();
+    if (*jp == '}') {
+        jp++;
+        return 1;
+    }
+    for (;;) {
+        json_space();
+        if (!json_string()) return 0;
+        json_space();
+        if (*jp != ':') return 0;
+        jp++;
+        if (!json_value(depth + 1)) return 0;
+        json_space();
+        if (*jp == ',') {
+            jp++;
+            continue;
+        }
+        if (*jp == '}') {
+            jp++;
+            return 1;
+        }
+        return 0;
+    }
+}
+
+static int
+json_array(int depth)
+{
+    jp++;
+    json_space();
+    if (*jp == ']') {
+        jp++;
+        return 1;
+    }
+    for (;;) {
+        if (!json_value(depth + 1)) return 0;
+        json_space();
+        if (*jp == ',') {
+            jp++;
+            json_space();
+            continue;
+        }
+        if (*jp == ']') {
+            jp++;
+            return 1;
+        }
+        return 0;
+    }
+}
+
+static int
+json_value(int depth)
+{
+    int ok;
+
+    if (depth > 64) return 0;
+    json_space();
+    switch (*jp) {
+    case '{': ok = json_object(depth); break;
+    case '[': ok = json_array(depth); break;
+    case '"': ok = json_string(); break;
+    case 't': ok = json_literal("true"); break;
+    case 'f': ok = json_literal("false"); break;
+    case 'n': ok = json_literal("null"); break;
+    default:  ok = json_number(); break;
+    }
+    json_space();
+    return ok;
+}
+
+/* Returns 1 when s is exactly one well-formed JSON value. */
+static int
+json_valid(const char *s)
+{
+    jp = s;
+    if (!json_value(0)) return 0;
+    return *jp == '\0';
+}
 
 enum { FAKE_PAGE = 0, FAKE_FAIL, FAKE_EMPTY, FAKE_HUGE };
 
@@ -92,6 +255,7 @@ test_page(void)
     CHECK(strstr(body, "\"isRead\":false") != NULL);
     CHECK(strstr(body, "\"cursor\":\"next-page\"") != NULL);
     CHECK(body[strlen(body) - 1] == '}');
+    CHECK(json_valid(body));
 
     /* The second notification has no optional author fields; they are left out
      * rather than sent empty, as api.ts does. */
@@ -117,6 +281,7 @@ test_page(void)
     memset(&f, 0, sizeof f);
     st = platinum_route_notifications(&f, fake_fetch, "abc", NULL, body, sizeof body);
     CHECK(st == 200 && f.last_limit == 20);
+    CHECK(json_valid(body));
 
     /* An empty page is a notifications array and nothing else. */
     memset(&f, 0, sizeof f);
@@ -124,6 +289,7 @@ test_page(void)
     st = platinum_route_notifications(&f, fake_fetch, NULL, NULL, body, sizeof body);
     CHECK(st == 200);
     CHECK(strcmp(body, "{\"notifications\":[]}") == 0);
+    CHECK(json_valid(body));
 }
 
 static void
@@ -139,6 +305,7 @@ test_errors(void)
     st = platinum_route_notifications(&f, fake_fetch, NULL, NULL, body, sizeof body);
     CHECK(st == 500);
     CHECK(strcmp(body, "{\"error\":\"bridge_error\",\"message\":\"The backend could not complete the request.\"}") == 0);
+    CHECK(json_valid(body));
 
     /* A cursor that cannot be echoed back is refused before the fetch. */
     memset(&f, 0, sizeof f);
@@ -168,6 +335,23 @@ test_errors(void)
 }
 
 static void
+test_validator(void)
+{
+    CHECK(json_valid("{}"));
+    CHECK(json_valid("{\"a\":[1,-2.5e+3,true,false,null,\"x\\u00e9\\n\"]}"));
+    CHECK(!json_valid("{\"a\":1"));
+    CHECK(!json_valid("{\"a\":1}}"));
+    CHECK(!json_valid("{\"a\":1,}"));
+    CHECK(!json_valid("{\"a\":[1,]}"));
+    CHECK(!json_valid("{\"a\" 1}"));
+    CHECK(!json_valid("{\"a\":\"raw\ttab\"}"));
+    CHECK(!json_valid("{\"a\":\"bad\\q\"}"));
+    CHECK(!json_valid("{\"a\":01}"));
+    CHECK(!json_valid("{\"a\":tru}"));
+    CHECK(!json_valid(""));
+}
+
+static void
 test_free(void)
 {
     platinum_notifications page;
@@ -188,6 +372,7 @@ main(void)
 {
     test_page();
     test_errors();
+    test_validator();
     test_free();
     if (failures) {
         fprintf(stderr, "test_notifications_route: %d of %d checks failed\n", failures, checks);
