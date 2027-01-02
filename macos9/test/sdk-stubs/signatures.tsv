@@ -71,6 +71,7 @@ InvalRect|void|const Rect*
 LineTo|void|INTEGER;INTEGER
 LocalToGlobal|void|Point*
 LockPixels|Boolean|PixMapHandle
+MenuKey|LONGINT|CharParameter
 MenuSelect|LONGINT|Point
 MoveTo|void|INTEGER;INTEGER
 NewCWindow|WindowPtr|void*;const Rect*;ConstStringPtr;Boolean;INTEGER;WindowPtr;Boolean;LONGINT

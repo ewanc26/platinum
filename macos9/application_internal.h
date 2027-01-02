@@ -69,6 +69,9 @@ void platinum_application_avatars_idle(platinum_application *app);
 OSErr platinum_application_create_menus(platinum_application *app);
 void platinum_application_dispose_menus(platinum_application *app);
 void platinum_application_handle_menu(platinum_application *app, long choice);
+/* Returns 1 when a command key was handled by its menu item. */
+int platinum_application_command_key(platinum_application *app,
+                                     const EventRecord *event);
 
 /* application_views.c */
 /*

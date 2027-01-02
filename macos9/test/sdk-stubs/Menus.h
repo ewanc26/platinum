@@ -18,6 +18,7 @@ void InitMenus(void);
 void InitCursor(void);
 void DrawMenuBar(void);
 long MenuSelect(Point pt);
+long MenuKey(short ch);
 void HiliteMenu(short menuID);
 
 MenuHandle GetMenu(short menuID);

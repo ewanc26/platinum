@@ -627,7 +627,8 @@ void platinum_application_handle_event(platinum_application *app,
 
         case keyDown:
         case autoKey:
-            if (!handle_secondary_key(app, event))
+            if (!platinum_application_command_key(app, event) &&
+                !handle_secondary_key(app, event))
                 handle_main_key(app, event);
             break;
 
