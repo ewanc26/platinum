@@ -8,6 +8,10 @@ described in [NATIVE_BRIDGE.md](../NATIVE_BRIDGE.md).
 ## Result
 
 - No file in `bridge/src` does anything that C cannot do.
+- Elsewhere in the repository, the only things that cannot be C are files whose
+  format an outside tool fixes (GitHub's YAML, CMake, Make, Rez input) and
+  files that are not programs. The other scripts can be C; nobody has written
+  them in C. See "Non-C files outside `bridge/src`".
 - What stops the removal is work not yet written, a toolchain gap (Keychain),
   a C89 gap in a dependency (the image decoder), unverified hardware behaviour (entropy),
   and security decisions (OAuth on the Mac, the Mac-to-bridge link).
@@ -80,6 +84,41 @@ list reads, muted words, and the three conversation routes, which have no native
 path at all. They also call `/health`, `/v1/pair` and `/v1/revoke`. Wrappers for
 `/v1/image` and `/v1/login/app-password` exist in `bridge_client.c`, but no
 window reaches them.
+
+## Non-C files outside `bridge/src`
+
+From `git ls-files` at `73cd178`: 111 tracked files end in something other than
+`.c`, `.h` or `.md`. The 25 in `bridge/src` are in the table above. The other 86
+are below. Markdown is prose and is not counted.
+
+Three different things are kept apart here: a **format fixed by a tool** (the
+tool reads nothing else), **not written in C yet** (it could be), and **data**
+(not a program).
+
+| Files | Count | Class | Why, and what would change it |
+|---|---|---|---|
+| `bridge/package.json`, `tsconfig.json`, `.env.example`, `.gitignore` | 4 | goes with the Node bridge | npm and TypeScript configuration |
+| `bridge/test/*.ts` | 21 | goes with the Node bridge | tests of the Node code; check each behaviour has a C test before deleting |
+| `bridge/test/vectors/**` | 7 | data | JSON shared with Wolfram, read by C checks too; move, do not rewrite |
+| `.github/workflows/*.yml` | 5 | format fixed by a tool | [GitHub Actions reads workflows only as YAML](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax). The shell in their `run:` steps could call C programs |
+| `.github/ISSUE_TEMPLATE/*.yml`, `.github/dependabot.yml` | 11 | format fixed by a tool | GitHub reads these as YAML |
+| `.github/labels.yml`, `repo-metadata.yml` | 2 | data | shared with Wolfram and compared byte for byte |
+| `macos9/CMakeLists.txt` | 1 | format fixed by a tool | `tools/build-macos9.sh` builds through Retro68's CMake toolchain files and CMake reads only its own language. Dropping CMake would mean writing our own build driver: possible, not planned |
+| `native/bridge/Makefile` | 1 | format fixed by a tool | Make syntax; same remark |
+| `macos9/resources/icon.r` | 1 | format fixed by a tool | Rez input, compiled by Retro68's `add_application`; generated, so the generator is the code |
+| `tools/build-addon.sh` | 1 | goes with the Node bridge | builds the Node addon |
+| `tools/build-macos9.sh`, `check-flow.sh`, `check-parity.sh` | 3 | not written in C yet | process and text handling; a C program can do it |
+| `tools/check-stubs.py`, `check-image-vectors.py`, `gen-art.py`, `gen-signatures.py` | 4 | not written in C yet | file reading and writing; `gen-signatures.py` also needs HTTPS |
+| `tools/macos9-qemu/harness.py`, `compare.py` | 2 | not written in C yet | drives QEMU over a socket in JSON and compares PPM images |
+| `scripts/release.sh` | 1 | not written in C yet | packages the Node bridge; see "Releases" |
+| `scripts/verify-release.mts` | 1 | not written in C yet | imports the Node bridge's update code; see "Releases" |
+| `macos9/test/fixtures/**.json`, `sdk-stubs/*.tsv` and `*.txt`, `tools/ownership.txt`, `docs/parity.tsv` | 15 | data | test inputs and tables |
+| `native/bridge/fixtures/*.png`, `docs/hero.png`, `docs/logo.svg` | 4 | data | images |
+| `.gitignore`, `LICENSE` | 2 | data | Git's ignore list and the licence text |
+
+The scripts marked "not written in C yet" are development tools. None runs on
+the Mac or in the bridge. Whether rewriting them is worth it is a separate
+choice; C can do what they do.
 
 ## Where the C bridge does not yet match Node
 
@@ -197,9 +236,32 @@ Then delete:
 
 7. Move the vectors out of `bridge/test/vectors`. The C and Mac checks read the
    image vectors there, and CI diffs the others.
-8. Delete `bridge/`, the Node addon build and the Node CI jobs, and update
-   `AGENTS.md`, `README.md` and `tools/ownership.txt`. This can be several
-   commits, but they are not separately usable stages.
+8. Replace the release path (below), in the same pull request as step 9 or
+   before it.
+9. Delete `bridge/`, `tools/build-addon.sh`, the Node addon build and the Node
+   CI jobs (including `gate.needs`), and update `AGENTS.md`, `README.md`,
+   `tools/ownership.txt` and `tools/check-flow.sh`. This can be several commits,
+   but they are not separately usable stages.
+
+### Releases
+
+Deleting `bridge/` breaks all of these, so none can be left for later:
+
+| File | What it takes from `bridge/` | What it needs |
+|---|---|---|
+| `scripts/release.sh` | runs npm, packages `dist/` and `node_modules`, writes `update.json` for `platinum-bridge` | build and package the C bridge, and the Mac application if it is to ship |
+| `scripts/verify-release.mts` | imports `bridge/src/update/` | the same checks in C over Wolfram `update.h` |
+| `ci.yml` release dry run | runs both of the above and reads `bridge/package.json` | follow them |
+| `sign-release.yml` | checks out `bridge/src/update/update_key.ts` and extracts a single-quoted key from it | move the public key (for example to a C header) and change the checkout and extraction; signing itself is unchanged |
+| `release-check.yml` | reads the version from `bridge/package.json` | a new home for the version |
+| `tools/check-flow.sh release` | reads the same version | the same new home |
+
+No release has been published, so no installed copy updates itself from one
+today. Before the first release that carries the C bridge, decide whether it
+keeps the `platinum-bridge` application and archive names. The Node updater
+would accept a newer signed archive under those names and install something it
+cannot start, so different names are the safer choice if any Node release ships
+first.
 
 The C bridge is itself transitional. Once every screen is native, and images
 decode on the Mac, it goes too, as the migration plan says.
