@@ -21,8 +21,9 @@
  * feed_fullsize, then /plain/<did>/<cid>@jpeg or @png, at most 300 bytes. 0 ok, -1 not. */
 int platinum_valid_image_ref(const char *ref);
 
-/* The ref for a Bluesky CDN URL: the path after /img/, when it is one this route
- * serves. 0 and a ref, or -1 for any other URL. */
+/* The ref for a Bluesky CDN URL: the path after /img/, with @jpeg added when the
+ * URL has no format suffix, when that is one this route serves. 0 and a ref, or -1
+ * for any other URL. */
 int platinum_cdn_ref(const char *url, char *out, size_t cap);
 
 /* api.ts serves avatars at thumbnail size, so an avatar/ ref becomes
