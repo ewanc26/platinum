@@ -105,6 +105,8 @@ void platinum_ui_state_init(platinum_ui_state *state)
     state->scroll_row = 0;
     state->show_detail = 1;
     state->focus = 0;
+    state->draw_avatar = NULL;
+    state->avatar_userdata = NULL;
 }
 
 void platinum_ui_layout_compute(const Rect *content,
@@ -182,13 +184,16 @@ void platinum_ui_layout_compute(const Rect *content,
         layout->detail.top = layout->detail.bottom;
 }
 
-static void platinum_ui_draw_post(const platinum_ui_layout *layout,
+static void platinum_ui_draw_post(WindowPtr window,
+                                  const platinum_ui_layout *layout,
                                   const platinum_ui_state *state,
                                   const platinum_post_preview *post,
                                   short index)
 {
     Rect row;
     short top;
+    short text_left;
+    Rect avatar;
 
     top = layout->timeline.top + 6 +
           (short)((index - state->scroll_row) * 64);
@@ -203,25 +208,35 @@ static void platinum_ui_draw_post(const platinum_ui_layout *layout,
         InsetRect(&row, 2, 2);
     }
 
-    MoveTo(row.left + 8, row.top + 14);
+    text_left = row.left + 8;
+    if (state->draw_avatar != NULL) {
+        /* Placed from the unselected row, so selecting does not move it. */
+        SetRect(&avatar, layout->timeline.left + 6, top + 8,
+                layout->timeline.left + 38, top + 40);
+        state->draw_avatar(state->avatar_userdata, post->media.avatar, window,
+                           &avatar);
+        text_left += 38;
+    }
+
+    MoveTo(text_left, row.top + 14);
     platinum_ui_text(post->author);
 
-    MoveTo(row.left + 120, row.top + 14);
+    MoveTo(text_left + 112, row.top + 14);
     platinum_ui_text(post->handle);
 
     MoveTo(row.right - 60, row.top + 14);
     platinum_ui_text(post->time);
 
-    MoveTo(row.left + 8, row.top + 34);
+    MoveTo(text_left, row.top + 34);
     platinum_ui_text(post->line1);
 
     if (post->line2[0] != 0) {
-        MoveTo(row.left + 8, row.top + 48);
+        MoveTo(text_left, row.top + 48);
         platinum_ui_text(post->line2);
     }
 
     if (post->line3[0] != 0) {
-        MoveTo(row.left + 8, row.top + 60);
+        MoveTo(text_left, row.top + 60);
         platinum_ui_text(post->line3);
     }
 }
@@ -403,7 +418,7 @@ void platinum_ui_draw(WindowPtr window,
         for (index = first;
              index < (short)count && index < first + visible;
              ++index) {
-            platinum_ui_draw_post(layout, state, &posts[index], index);
+            platinum_ui_draw_post(window, layout, state, &posts[index], index);
         }
 
         status = platinum_timeline_status(timeline);

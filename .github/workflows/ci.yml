@@ -128,6 +128,7 @@ jobs:
           for f in \
             macos9/application.c \
             macos9/application_auth.c \
+            macos9/application_avatars.c \
             macos9/application_menus.c \
             macos9/application_post.c \
             macos9/application_views.c \
@@ -140,6 +141,7 @@ jobs:
             macos9/apppw.c \
             macos9/apppw_input.c \
             macos9/avatar_cache.c \
+            macos9/avatar_load.c \
             macos9/bridge_client.c \
             macos9/compose.c \
             macos9/compose_model.c \
@@ -147,6 +149,7 @@ jobs:
             macos9/image_blob.c \
             macos9/image_encode.c \
             macos9/image_pix.c \
+            macos9/image_qt.c \
             macos9/json_min.c \
             macos9/atproto_bootstrap.c \
             macos9/atproto_client.c \
@@ -190,6 +193,8 @@ jobs:
             macos9/words_native.c \
             macos9/test/test_apppw.c \
             macos9/test/test_avatar_cache.c \
+            macos9/test/test_avatar_load.c \
+            macos9/test/test_image_qt.c \
             macos9/test/test_atproto_bootstrap.c \
             macos9/test/test_atproto_client.c \
             macos9/test/test_atproto_identity.c \
@@ -281,9 +286,15 @@ jobs:
             macos9/test/wolfram_stub.c macos9/test/test_session.c
           /tmp/test_session
           clang "${CFLAGS[@]}" -I macos9/test -o /tmp/test_avatar_cache \
-            macos9/avatar_cache.c macos9/image_blob.c macos9/json_min.c \
-            macos9/test/test_avatar_cache.c
+            macos9/avatar_cache.c macos9/test/test_avatar_cache.c
           /tmp/test_avatar_cache
+          clang "${CFLAGS[@]}" -I macos9/test/sdk-stubs -I macos9/test -o /tmp/test_avatar_load \
+            macos9/avatar_load.c macos9/avatar_cache.c \
+            macos9/test/wolfram_stub.c macos9/test/test_avatar_load.c
+          /tmp/test_avatar_load
+          clang "${CFLAGS[@]}" -Wno-multichar -I macos9/test/sdk-stubs -o /tmp/test_image_qt \
+            macos9/image_qt.c macos9/test/test_image_qt.c
+          /tmp/test_image_qt
           clang "${CFLAGS[@]}" -I macos9/test -o /tmp/test_bridge_client \
             macos9/bridge_client.c macos9/json_min.c \
             macos9/test/wolfram_stub.c macos9/test/test_bridge_client.c

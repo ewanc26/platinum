@@ -27,6 +27,11 @@ typedef struct platinum_ui_state {
     int show_detail;
     /* 0 no control, 1 Refresh, 2 Post..., 3 the timeline panel action. */
     short focus;
+    /* Draws the avatar for `ref` in `box`, or nothing if it has no picture yet.
+     * NULL when this window shows no avatars, and rows keep their full width. */
+    void (*draw_avatar)(void *userdata, const char *ref, WindowPtr window,
+                        const Rect *box);
+    void *avatar_userdata;
 } platinum_ui_state;
 
 enum {

@@ -74,7 +74,7 @@ Each post row should contain, in descending visual importance:
 4. Post text.
 5. A compact metadata/action line.
 
-The initial renderer should be text-first. Avatars and rich media can be added later without making them structural requirements for the row.
+The initial renderer should be text-first. A row of a native session keeps a 32 px gutter for the author's avatar, drawn with QuickTime when it arrives; the row reads the same without it. Rich media can be added later without making it a structural requirement for the row.
 
 A selected row should be visually distinct. Do not rely solely on colour; use inversion, a frame or another standard selection treatment.
 

@@ -10,9 +10,9 @@ extern "C" {
 /*
  * What a post carries besides its text: the author's avatar, up to four
  * pictures and a link card, as the bridge describes them (docs/BRIDGE_PROTOCOL.md).
- * The Mac keeps only references and short text. A reference is what
- * GET /v1/image takes; it is never a URL, and the Mac never fetches from an
- * image host. Alt text and the card title are MacRoman, clipped to what fits.
+ * The Mac keeps only references and short text. From the bridge a reference is
+ * what GET /v1/image takes; from a native AppView post `avatar` is the CDN URL
+ * (avatar_load.h). Alt text and the card title are MacRoman, clipped to what fits.
  */
 #define PLATINUM_MEDIA_REF_MAX 192
 #define PLATINUM_MEDIA_ALT_MAX 160

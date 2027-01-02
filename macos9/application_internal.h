@@ -55,6 +55,14 @@ short platinum_application_timeline_visible_rows( const platinum_application *ap
 void platinum_application_relayout(platinum_application *app);
 void platinum_application_invalidate(platinum_application *app);
 
+/* application_avatars.c */
+void platinum_application_avatars_init(platinum_application *app);
+void platinum_application_avatars_dispose(platinum_application *app);
+/* Point the timeline at the avatars, or away from them on the bridge path. */
+void platinum_application_avatars_bind(platinum_application *app);
+/* Fetch one avatar the visible rows still want. Call when idle. */
+void platinum_application_avatars_idle(platinum_application *app);
+
 /* application_menus.c */
 OSErr platinum_application_create_menus(platinum_application *app);
 void platinum_application_dispose_menus(platinum_application *app);

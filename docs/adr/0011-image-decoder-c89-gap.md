@@ -1,6 +1,6 @@
 # 0011: Wolfram's image decoder is real but not C89-usable
 
-- Status: accepted; revises the blocker in ADR 0009
+- Status: revised by ADR 0013 (the decoder is QuickTime); revises the blocker in ADR 0009
 - Date: 2026-10-31
 
 ## Context

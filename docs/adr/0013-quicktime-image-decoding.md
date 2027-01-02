@@ -1,0 +1,46 @@
+# 0013: Decode images with Mac OS 9's QuickTime
+
+- Status: accepted; revises ADR 0009 and ADR 0011
+- Date: 2027-01-02
+
+## Context
+
+ADR 0009 waited for a C89 decoder with a suitable licence. ADR 0011 found
+Wolfram's, built on stb_image, which the Mac target cannot compile. Neither
+considered the decoder the target already has: QuickTime ships with Mac OS 9,
+and its Graphics Importer reads JPEG and draws it into a GWorld at any size.
+
+Checked on 2027-01-02 against `cdn.bsky.app`: the image links the AppView
+returns have no format suffix and are answered with WebP, which QuickTime of
+that era cannot read. The same link with `@jpeg` is answered with a baseline
+JPEG (the 128 px avatar thumbnail was 5.5 KB).
+
+## Decision
+
+- Decode with QuickTime. No decoder is compiled into Platinum or added to
+  Wolfram for this, and it is platform code, so it lives in `macos9/`.
+- Look QuickTime up at run time (`GetSharedLibrary`, `FindSymbol`). A strong
+  import would stop the application launching on a Mac without it.
+- PowerPC only, as native networking is (ADR 0010).
+- Ask the CDN for `@jpeg`, cap the response at 64 KB, refuse a source over
+  1024 px a side before drawing, and refuse anything that does not start as a
+  JPEG.
+- Draw from the GWorld with CopyBits. Native pictures do not go through PLIM.
+- Use it first for timeline avatars. Fetch one per idle pass of the event loop,
+  never from drawing code.
+- The bridge image route stays until the remaining pictures are native (#32).
+
+## Consequences
+
+- `avatar_cache` holds decoded pictures rather than PLIM blobs.
+- Each fetch opens its own TLS connection and the application does not take
+  clicks while it runs; how long that is on a G3 is unmeasured.
+- Retro68 ships no declarations for the Graphics Importer. The signatures in
+  `image_qt.c` are written from Apple's interfaces and no compiler checks them.
+  The Component Manager ones (`OpenADefaultComponent`, `CloseComponent`) could
+  not be re-checked against a published header.
+- Host tests run against a fake QuickTime. Nothing here has run on Mac OS 9, so
+  ADR 0009's rule stands: no parity row says images are supported until a guest
+  run shows it.
+- If QuickTime turns out not to serve, ADR 0011's route (a C89 image module in
+  Wolfram) is still open.
