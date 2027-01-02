@@ -53,6 +53,24 @@ test_refs(void)
     CHECK(platinum_valid_image_ref(NULL) == -1);
 }
 
+/* The AppView's links carry no suffix; the CDN answers those with WebP, so the
+ * ref asks for JPEG. */
+static void
+test_cdn_urls(void)
+{
+    char ref[192];
+
+    CHECK(platinum_cdn_ref("https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:abc/bafy", ref, sizeof ref) == 0 &&
+          strcmp(ref, "feed_thumbnail/plain/did:plc:abc/bafy@jpeg") == 0);
+    CHECK(platinum_cdn_ref("https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy@png", ref, sizeof ref) == 0 &&
+          strcmp(ref, "avatar/plain/did:plc:abc/bafy@png") == 0);
+    CHECK(platinum_avatar_ref("https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy", ref, sizeof ref) == 0 &&
+          strcmp(ref, "avatar_thumbnail/plain/did:plc:abc/bafy@jpeg") == 0);
+    CHECK(platinum_cdn_ref("https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy@webp", ref, sizeof ref) == -1);
+    CHECK(platinum_cdn_ref("https://cdn.bsky.app/img/avatar/plain/did:plc:abc/", ref, sizeof ref) == -1);
+    CHECK(platinum_cdn_ref("https://evil.example/img/avatar/plain/did:plc:abc/bafy", ref, sizeof ref) == -1);
+}
+
 static void
 test_params(void)
 {
@@ -119,6 +137,7 @@ test_route(void)
 int
 main(void)
 {
+    test_cdn_urls();
     test_refs();
     test_params();
     test_route();
