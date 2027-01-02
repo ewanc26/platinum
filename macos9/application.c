@@ -156,6 +156,8 @@ static int window_open_is(WindowPtr candidate, WindowPtr owned)
 static void focus_main(platinum_application *app)
 {
     SelectWindow(app->window);
+    /* The current port may be the window just disposed. */
+    SetPort((GrafPtr)app->window);
     platinum_application_invalidate(app);
 }
 
@@ -337,7 +339,21 @@ static void handle_main_action(platinum_application *app, int action)
         (void)platinum_application_open_apppw(app);
     } else if (action == PLATINUM_UI_ACTION_PAIR) {
         (void)platinum_application_open_pairing(app);
+    } else if (action == PLATINUM_UI_ACTION_LOAD_OLDER) {
+        platinum_application_load_older(app);
+    } else if (action == PLATINUM_UI_ACTION_LIKE) {
+        platinum_application_engage(app, 0);
+    } else if (action == PLATINUM_UI_ACTION_REPOST) {
+        platinum_application_engage(app, 1);
+    } else if (action == PLATINUM_UI_ACTION_REPLY) {
+        platinum_application_reply(app);
+    } else if (action == PLATINUM_UI_ACTION_THREAD) {
+        platinum_application_show_thread(app);
+    } else if (action == PLATINUM_UI_ACTION_AUTHOR) {
+        platinum_application_show_author(app);
     }
+    /* Follow is left to the menu: it acts on whoever the Profile window shows,
+     * which from the main window need not be the selected post's author. */
 }
 
 int
@@ -395,23 +411,7 @@ handle_main_mouse(platinum_application *app, EventRecord *event)
 
     action = platinum_ui_handle_mouse(&app->layout, &app->ui, &app->session,
                                       &app->timeline, local_where);
-    if (action == PLATINUM_UI_ACTION_LOAD_OLDER) {
-        platinum_application_load_older(app);
-    } else if (action == PLATINUM_UI_ACTION_LIKE) {
-        platinum_application_engage(app, 0);
-    } else if (action == PLATINUM_UI_ACTION_REPOST) {
-        platinum_application_engage(app, 1);
-    } else if (action == PLATINUM_UI_ACTION_REPLY) {
-        platinum_application_reply(app);
-    } else if (action == PLATINUM_UI_ACTION_THREAD) {
-        platinum_application_show_thread(app);
-    } else if (action == PLATINUM_UI_ACTION_AUTHOR) {
-        platinum_application_show_author(app);
-    } else if (action == PLATINUM_UI_ACTION_FOLLOW) {
-        platinum_application_follow(app);
-    } else {
-        handle_main_action(app, action);
-    }
+    handle_main_action(app, action);
     platinum_application_invalidate(app);
 }
 
@@ -560,7 +560,10 @@ handle_main_key(platinum_application *app, EventRecord *event)
     int action = platinum_ui_handle_key(&app->layout, &app->ui, &app->session,
                                         &app->timeline, event);
 
-    handle_main_action(app, action);
+    /* A held key repeats the movement, never the action: a repeat would undo a
+     * like it had just made, or fetch page after page. */
+    if (event->what == keyDown)
+        handle_main_action(app, action);
     platinum_application_invalidate(app);
 }
 
@@ -588,6 +591,7 @@ void platinum_application_handle_event(platinum_application *app,
                     platinum_application_close_window(app, window);
             } else if (part == inDrag) {
                 DragWindow(window, event->where, NULL);
+                SetPort((GrafPtr)window);
                 InvalRect(&window->portRect);
             } else if (part == inContent && window != NULL &&
                        window != FrontWindow()) {
