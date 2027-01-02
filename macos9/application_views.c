@@ -1041,6 +1041,32 @@ void platinum_application_refresh_notifications(
 
 /* Conversations: the list, the open conversation and its composer. */
 
+/* The native session first. The bridge when nobody is signed in, or when the
+ * session was refused chat and a bridge is paired. */
+static int chat_route(platinum_application *app,
+                      platinum_atproto_client **client,
+                      platinum_bridge_client **bridge)
+{
+    *client = platinum_session_client(&app->session);
+    *bridge = platinum_session_bridge(&app->session);
+    if (*bridge != NULL && app->conversations.native_refused)
+        *client = NULL;
+    if (*client != NULL)
+        *bridge = NULL;
+    return *client != NULL || *bridge != NULL;
+}
+
+/* 1 when a refused native read should be made again through the bridge. A
+ * send is never repeated: the next one takes the bridge. */
+static int chat_refused(platinum_application *app,
+                        platinum_atproto_client *client, wf_status status)
+{
+    if (client == NULL || status != WF_ERR_PERMISSION)
+        return 0;
+    app->conversations.native_refused = 1;
+    return platinum_session_bridge(&app->session) != NULL;
+}
+
 void platinum_application_open_conversations(platinum_application *app)
 {
     platinum_screen_state state;
@@ -1076,16 +1102,16 @@ void platinum_application_refresh_conversations(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    /* The native session first; the bridge only when nobody is signed in. */
-    client = platinum_session_client(&app->session);
-    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
-    if (client == NULL && bridge == NULL)
+    if (!chat_route(app, &client, &bridge))
         return;
 
     status = client != NULL
                  ? platinum_conversations_refresh_native(&app->conversations,
                                                          client)
                  : platinum_conversations_refresh(&app->conversations, bridge);
+    if (chat_refused(app, client, status))
+        status = platinum_conversations_refresh(
+            &app->conversations, platinum_session_bridge(&app->session));
     platinum_application_recover_auth(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
@@ -1101,10 +1127,7 @@ void platinum_application_older_conversations(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    /* The native session first; the bridge only when nobody is signed in. */
-    client = platinum_session_client(&app->session);
-    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
-    if (client == NULL && bridge == NULL)
+    if (!chat_route(app, &client, &bridge))
         return;
 
     dropped = 0;
@@ -1113,6 +1136,10 @@ void platinum_application_older_conversations(platinum_application *app)
                        &app->conversations, client, &dropped)
                  : platinum_conversations_load_older(&app->conversations,
                                                      bridge, &dropped);
+    if (chat_refused(app, client, status))
+        status = platinum_conversations_load_older(
+            &app->conversations, platinum_session_bridge(&app->session),
+            &dropped);
     platinum_application_recover_auth(app, status);
     if (dropped > 0) {
         app->conversations.list_row -= (short)dropped;
@@ -1132,10 +1159,7 @@ void platinum_application_open_conversation(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    /* The native session first; the bridge only when nobody is signed in. */
-    client = platinum_session_client(&app->session);
-    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
-    if (client == NULL && bridge == NULL)
+    if (!chat_route(app, &client, &bridge))
         return;
 
     status = client != NULL
@@ -1143,6 +1167,9 @@ void platinum_application_open_conversation(platinum_application *app)
                        &app->conversations, client, -1)
                  : platinum_conversations_open_selected(&app->conversations,
                                                         bridge, -1);
+    if (chat_refused(app, client, status))
+        status = platinum_conversations_open_selected(
+            &app->conversations, platinum_session_bridge(&app->session), -1);
     platinum_application_recover_auth(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
@@ -1158,10 +1185,7 @@ void platinum_application_older_messages(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    /* The native session first; the bridge only when nobody is signed in. */
-    client = platinum_session_client(&app->session);
-    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
-    if (client == NULL && bridge == NULL)
+    if (!chat_route(app, &client, &bridge))
         return;
 
     dropped = 0;
@@ -1170,6 +1194,10 @@ void platinum_application_older_messages(platinum_application *app)
                        &app->conversations, client, &dropped)
                  : platinum_conversations_load_older_messages(
                        &app->conversations, bridge, &dropped);
+    if (chat_refused(app, client, status))
+        status = platinum_conversations_load_older_messages(
+            &app->conversations, platinum_session_bridge(&app->session),
+            &dropped);
     platinum_application_recover_auth(app, status);
     if (dropped > 0) {
         app->conversations.message_row -= (short)dropped;
@@ -1192,10 +1220,7 @@ void platinum_application_send_message(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    /* The native session first; the bridge only when nobody is signed in. */
-    client = platinum_session_client(&app->session);
-    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
-    if (client == NULL && bridge == NULL)
+    if (!chat_route(app, &client, &bridge))
         return;
 
     length = platinum_conversations_composer_text(&app->conversations, text,
@@ -1218,6 +1243,10 @@ void platinum_application_send_message(platinum_application *app)
                                                utf8_text);
     if (status == WF_OK)
         platinum_conversations_clear_composer(&app->conversations);
+    else if (chat_refused(app, client, status))
+        platinum_conversations_set_status(
+            &app->conversations,
+            "Not sent. Press Send again to use the bridge.");
     platinum_application_recover_auth(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);

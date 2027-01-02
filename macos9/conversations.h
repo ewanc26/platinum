@@ -94,6 +94,8 @@ typedef struct platinum_conversations {
     int composer_focused;
     int loading;
     int sending;
+    /* The native session was refused chat, so a paired bridge is used. */
+    int native_refused;
     char status[PLATINUM_CONVERSATIONS_STATUS_MAX + 1];
     /* 0 the content, 1 Close, 2 Send, 3 Older, 4 the panel action. */
     short focus;
@@ -112,6 +114,8 @@ enum {
 };
 
 void platinum_conversations_init(platinum_conversations *conversations);
+/* Drop every row read from an account. The window, status and composer stay. */
+void platinum_conversations_forget(platinum_conversations *conversations);
 wf_status platinum_conversations_refresh(platinum_conversations *conversations,
                                          platinum_bridge_client *bridge);
 /* Append the next page of conversations; on success `dropped` rows left the
