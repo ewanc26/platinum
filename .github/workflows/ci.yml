@@ -579,10 +579,11 @@ jobs:
         env:
           CJSON_PREFIX: /usr
         run: |
-          make test_server test_conversations test_write_live
+          make test_server test_conversations test_write_live test_auth
           ./test_server
           ./test_conversations
           ./test_write_live
+          ./test_auth
 
   # The one check branch protection should require. Requiring the individual
   # jobs would let a renamed or added job silently drop out of the gate; this
