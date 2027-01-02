@@ -50,6 +50,12 @@ wf_status platinum_session_sign_in_native(platinum_session *session,
  * status other than WF_OK means a server may not have heard of it. */
 wf_status platinum_session_sign_out(platinum_session *session);
 
+/* The paired bridge, only when it is paired with the account signed in
+ * natively; NULL otherwise. For handing a natively signed-in screen to the
+ * bridge without showing, or sending as, another account. */
+platinum_bridge_client *platinum_session_bridge_same_account(
+    platinum_session *session);
+
 int platinum_session_is_paired(const platinum_session *session);
 const platinum_config *platinum_session_config(const platinum_session *session);
 platinum_bridge_client *platinum_session_bridge(platinum_session *session);

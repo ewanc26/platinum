@@ -197,8 +197,27 @@ static void test_bridge_failure_still_deletes_native(void)
     check_signed_out(&session);
 }
 
+static void test_bridge_same_account(void)
+{
+    platinum_session session;
+
+    reset_stub();
+    sign_in(&session);
+    check(platinum_session_bridge_same_account(&session) == NULL,
+          "no bridge, no fallback");
+    session.bridge = platinum_bridge_client_new("http://bridge.example.com");
+    strcpy(session.config.did, "did:plc:someoneelse");
+    check(platinum_session_bridge_same_account(&session) == NULL,
+          "another account's bridge is not used");
+    strcpy(session.config.did, "did:plc:abcdefghijklmnopqrstuvwx");
+    check(platinum_session_bridge_same_account(&session) == session.bridge,
+          "the same account's bridge is");
+    platinum_session_close(&session);
+}
+
 int main(void)
 {
+    test_bridge_same_account();
     test_native_sign_out();
     test_refused_sign_out(401);
     test_refused_sign_out(500);

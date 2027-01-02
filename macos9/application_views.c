@@ -1042,14 +1042,15 @@ void platinum_application_refresh_notifications(
 /* Conversations: the list, the open conversation and its composer. */
 
 /* The native session first. The bridge when nobody is signed in, or when the
- * session was refused chat and a bridge is paired. */
+ * session was refused chat and the same account has a paired bridge. */
 static int chat_route(platinum_application *app,
                       platinum_atproto_client **client,
                       platinum_bridge_client **bridge)
 {
     *client = platinum_session_client(&app->session);
     *bridge = platinum_session_bridge(&app->session);
-    if (*bridge != NULL && app->conversations.native_refused)
+    if (app->conversations.native_refused &&
+        platinum_session_bridge_same_account(&app->session) != NULL)
         *client = NULL;
     if (*client != NULL)
         *bridge = NULL;
@@ -1064,7 +1065,7 @@ static int chat_refused(platinum_application *app,
     if (client == NULL || status != WF_ERR_PERMISSION)
         return 0;
     app->conversations.native_refused = 1;
-    return platinum_session_bridge(&app->session) != NULL;
+    return platinum_session_bridge_same_account(&app->session) != NULL;
 }
 
 void platinum_application_open_conversations(platinum_application *app)
