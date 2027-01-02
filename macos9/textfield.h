@@ -50,9 +50,10 @@ int platinum_textfield_insert(TEHandle field, const char *text, long length,
                               long max_chars, int single_line);
 
 /* The Edit menu's commands, through the desk scrap so that text moves between
- * applications. Copy and Cut leave the scrap alone with nothing selected. */
-void platinum_textfield_copy_selection(TEHandle field);
-void platinum_textfield_cut(TEHandle field);
+ * applications. Copy and Cut leave the scrap alone with nothing selected, and
+ * return 0 then or when the scrap cannot take the text; Cut keeps it then. */
+int platinum_textfield_copy_selection(TEHandle field);
+int platinum_textfield_cut(TEHandle field);
 int platinum_textfield_paste(TEHandle field, long max_chars, int single_line);
 void platinum_textfield_select_all(TEHandle field);
 

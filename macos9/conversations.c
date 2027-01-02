@@ -683,6 +683,17 @@ int platinum_conversations_handle_event(
     return PLATINUM_CONVERSATIONS_NONE;
 }
 
+int platinum_conversations_composer_has_keys(
+    const platinum_conversations *conversations)
+{
+    platinum_panel panel;
+
+    if (conversations == NULL || !conversations->composer_focused)
+        return 0;
+    conversations_panel(conversations, &panel);
+    return !platinum_panel_is_active(&panel);
+}
+
 void platinum_conversations_set_status(platinum_conversations *conversations,
                                        const char *status)
 {
