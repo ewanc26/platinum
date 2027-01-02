@@ -369,6 +369,7 @@ static void test_edge_cases(void)
 
 extern const void *stub_text[256];
 extern short stub_text_x[256];
+extern short stub_text_y[256];
 extern short stub_text_length[256];
 extern int stub_text_count;
 
@@ -536,6 +537,28 @@ static void test_wrapped_rows(void)
         check(got > 0 && lines == 3 && ellipses == 1,
               "a post too long for the row says so with an ellipsis");
     }
+
+    /* A selected row's frame sits 2 px in from the 64 px row, its bottom edge
+     * 60 px down. No line of the post may reach it. */
+    state.selected_post = 0;
+    text[0] = '\0';
+    for (i = 0; i < 59; i++)
+        strcat(text, "word ");
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    lines = 0;
+    for (i = 0; i < stub_text_count; i++) {
+        const char *piece = (const char *)stub_text[i];
+
+        if (piece >= text && piece <= text + strlen(text)) {
+            /* Three points of descent below the baseline. */
+            check(stub_text_y[i] + 3 < layout.timeline.top + 6 + 59,
+                  "a selected row's line stays inside its frame");
+            lines++;
+        }
+    }
+    check(lines == 3, "all three lines of the selected row were seen");
+    state.selected_post = 1;
 
     /* The selected post's pane wraps too, inside the pane and above the
      * counts. */

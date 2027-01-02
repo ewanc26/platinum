@@ -44,7 +44,6 @@ static void platinum_ui_text(const char *text)
     DrawText((Ptr)text, 0, (short)strlen(text));
 }
 
-/* As platinum_ui_text, but only the characters that fit in `width` pixels. */
 static void platinum_ui_button(const Rect *bounds, StringPtr title)
 {
     long text_width;
@@ -229,12 +228,13 @@ static void platinum_ui_draw_post(WindowPtr window,
     MoveTo(row.right - 60, row.top + 14);
     platinum_ui_text(post->time);
 
-    /* One width for the row whether or not it is selected and inset. */
+    /* Placed from the unselected row, so selecting does not push the third
+     * line into the frame or change where the lines break. */
     platinum_draw_wrapped(
-        post->text, text_left, (short)(row.top + 34),
+        post->text, text_left, (short)(top + 31),
         (short)(layout->timeline.right - layout->timeline.left - 16 -
                 (state->draw_avatar != NULL ? 38 : 0)),
-        13, 3);
+        12, 3);
 }
 
 static void platinum_ui_draw_detail(WindowPtr window,
