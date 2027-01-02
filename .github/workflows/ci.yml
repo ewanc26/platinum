@@ -541,6 +541,9 @@ jobs:
             test "$(head -c 12 "$pef")" = "Joy!peffpwpc"
           done
 
+      - name: Check the PowerPC application's memory partition
+        run: python3 tools/check-partition.py build-macos9-ppc/Platinum.bin 3072 2816
+
   # The native bridge under native/ is C, not the TypeScript service the bridge
   # job runs, and no other job compiles it: without this one a change to a
   # Wolfram header or to the C89 parts could reach main without a build. It

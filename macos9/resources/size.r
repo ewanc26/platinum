@@ -23,5 +23,5 @@ resource 'SIZE' (-1) {
     reserved,
     reserved,
     3072 * 1024,   /* preferred */
-    2560 * 1024    /* minimum */
+    2816 * 1024    /* minimum */
 };
