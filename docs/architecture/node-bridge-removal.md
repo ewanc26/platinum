@@ -38,12 +38,12 @@ build, a real PDS or OAuth node, an emulator or Mac OS 9 hardware.
 
 ## Every file in `bridge/src`
 
-"C bridge" means `native/bridge`. "Mac" means `macos9/`, taken from the
-migration table rather than re-verified. No entry is impossible in C.
+"C bridge" means `native/bridge`. "Mac" means `macos9/`, from searching the
+sources. No entry is impossible in C.
 
 | File | C bridge | Mac | What is left |
 |---|---|---|---|
-| `server.ts` | `server.c`, `routes.c`, `server_http.c`, `main.c`; gaps below | per screen | route gaps below |
+| `server.ts` | `server.c`, `routes.c`, `server_http.c`, `main.c`; gaps below | still calls it, see below | route gaps below |
 | `config.ts` | `config.c` | bridge URL in preferences | none |
 | `wolfram.ts` | not needed: C calls Wolfram directly | not needed | delete with the addon |
 | `auth/app-password.ts` | `auth.c`, `policy.c` | native `createSession` | a test of a successful C login |
@@ -56,11 +56,11 @@ migration table rather than re-verified. No entry is impossible in C.
 | `atproto/errors.ts` | handled per route | `atproto_client.c` | none |
 | `http/json.ts` | `server_http.c`, `server.c` | not applicable | none |
 | `http/errors.ts` | handled per route | not applicable | none |
-| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | mostly native | thread mute and profile fields, below |
+| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | `atproto_*.c`, `*_native.c`; conversations only through the bridge | thread mute and profile fields, below |
 | `domain/types.ts` | C structs | C structs | none |
-| `domain/display.ts` | `timeline_wolfram.c` over `post_display.h` | pending | Mac work: portable, Wolfram's model or `json_min` |
+| `domain/display.ts` | `timeline_wolfram.c` over `post_display.h` | `post_media.c` reads only the bridge's `images` and `card`; native pages parse no embeds | Mac work: portable, `json_min` or a C89 build of Wolfram's model |
 | `domain/muted.ts` | `muted_live.c` | `muted_words.c` | C bridge ignores "exclude following" |
-| `image/fetch.ts` | `image_cdn.c`, `image_route.c` | pending | Mac: decoder, below |
+| `image/fetch.ts` | `image_cdn.c`, `image_route.c` | nothing calls `/v1/image`; no image is drawn yet (#32) | Mac: decoder, below, then fetch and draw |
 | `image/convert.ts` | `../plim`, Wolfram decoder | `image_encode.c` | C refuses sides over 2048 px |
 | `update/cli.ts` | none | not applicable | portable POSIX C, in the C bridge |
 | `update/install.ts` | none | not applicable | portable POSIX C (download, unpack, symlink swap) |
@@ -70,6 +70,16 @@ migration table rather than re-verified. No entry is impossible in C.
 | `update/update_key.ts` | none | not applicable | a C constant |
 
 The native updater for the Mac application is a separate item (#48).
+
+### What the Mac still calls
+
+The native screens keep a bridge fallback, so the Mac sources still name every
+data route: profile, timeline, thread and thread mute, notifications and seen,
+like, repost, follow, mute, block, post and delete, the people, search, feed and
+list reads, muted words, and the three conversation routes, which have no native
+path at all. They also call `/health`, `/v1/pair` and `/v1/revoke`. Wrappers for
+`/v1/image` and `/v1/login/app-password` exist in `bridge_client.c`, but no
+window reaches them.
 
 ## Where the C bridge does not yet match Node
 
@@ -159,9 +169,12 @@ Removing the bridge altogether removes this link.
 
 ## Removal order
 
-A Node route can be deleted once a tested C path covers it, and the Mac either
-uses that path or no longer calls the route. A native Mac screen that still
-falls back to the bridge does not count by itself.
+The Mac stores one bridge address and one token, and a token is good only on the
+bridge that issued it. So Node routes cannot be retired a group at a time while
+Macs are paired with Node: moving a Mac to the C bridge moves all its routes at
+once. The order is therefore to finish the C bridge, cut over, then delete.
+
+Before the cutover:
 
 1. Close the C bridge gaps: thread mute and the four profile fields, each with a
    test.
@@ -170,23 +183,23 @@ falls back to the bridge does not count by itself.
    `test_notifications_live`, `test_image_cdn` and `test_auth` to the
    `native-bridge` CI job. It runs only three live suites now. Add success tests
    for app-password login and node pairing.
-3. Move the vectors out of `bridge/test/vectors`. The C and Mac checks read the
-   image vectors there, and CI diffs the others.
+3. Settle sign-in (#75) and the link (#119).
 4. Decide how existing installations move. Node keeps `installations.json`; the C
    bridge keeps `tokens.txt`. Without a converter, every Mac pairs again.
-5. Delete Node routes in groups, each after steps 1 to 4 apply to it:
-   1. reads: timeline, notifications, search, feeds, lists, actor graph,
-      engagement, author feed;
-   2. writes: like, repost, follow, mute, block, post, delete, notifications
-      seen, muted words;
-   3. conversations;
-   4. profile and thread, after step 1;
-   5. image;
-   6. sign-in: pair, app-password, revoke, `/login`, client metadata and the
-      callback, after #75 and #119.
-6. Replace the updater in C, then change release packaging.
-7. Delete `bridge/`, the Node addon build and the Node CI jobs, and update
-   `AGENTS.md`, `README.md` and `tools/ownership.txt`.
+5. Package and document the C bridge, and decide whether it needs an updater
+   before people move to it. The release script packages only Node.
 
-The C bridge is itself transitional. Once every screen is native and images
+Cutover:
+
+6. Make the C bridge the documented bridge, and move or re-pair each Mac.
+
+Then delete:
+
+7. Move the vectors out of `bridge/test/vectors`. The C and Mac checks read the
+   image vectors there, and CI diffs the others.
+8. Delete `bridge/`, the Node addon build and the Node CI jobs, and update
+   `AGENTS.md`, `README.md` and `tools/ownership.txt`. This can be several
+   commits, but they are not separately usable stages.
+
+The C bridge is itself transitional. Once every screen is native, and images
 decode on the Mac, it goes too, as the migration plan says.
