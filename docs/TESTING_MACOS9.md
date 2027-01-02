@@ -32,13 +32,14 @@ one-post and full timelines; and that recomputing the layout preserves state.
 Run it the way CI does:
 
 ```sh
-cd macos9
 clang -std=c89 -pedantic-errors -Wall -Wextra -Wno-unused-parameter \
-  -Wno-multichar -Werror -Wdeclaration-after-statement -Wstrict-prototypes \
-  -Wvla -I . -I test/sdk-stubs -I ../../wolfram/include -I test \
-  -o /tmp/test_ui ui.c timeline.c post_media.c text_codec.c \
-  bridge_client.c json_min.c test/wolfram_stub.c test/ui_stubs.c \
-  test/test_ui.c && /tmp/test_ui
+  -Werror -Wdeclaration-after-statement -Wstrict-prototypes -Wvla \
+  -I macos9 -I macos9/test/sdk-stubs -I macos9/test -I wolfram/include \
+  -o /tmp/test_ui \
+  macos9/ui.c macos9/timeline.c macos9/post_media.c macos9/text_codec.c \
+  macos9/state_panel.c macos9/screen_state.c macos9/bridge_client.c \
+  macos9/json_min.c macos9/test/wolfram_stub.c macos9/test/ui_stubs.c \
+  macos9/test/test_ui.c && /tmp/test_ui
 ```
 
 ## Fixture application
