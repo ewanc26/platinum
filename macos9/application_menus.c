@@ -28,7 +28,8 @@ static unsigned char kWordsItem[] = {
 };
 
 static unsigned char kAddWordItem[] = {
-    15, 'A', 'd', 'd', ' ', 'M', 'u', 't', 'e', 'd', ' ', 'W', 'o', 'r', 'd'
+    18, 'A', 'd', 'd', ' ', 'M', 'u', 't', 'e', 'd', ' ', 'W', 'o', 'r', 'd',
+    '.', '.', '.'
 };
 
 static unsigned char kRemoveWordItem[] = {

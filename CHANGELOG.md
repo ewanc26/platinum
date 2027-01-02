@@ -22,6 +22,7 @@ pull request.
 
 ### Fixed
 
+- The Add Muted Word menu item ends in an ellipsis, since it opens a window that asks for the word.
 - Push buttons are drawn with rounded corners, as Mac OS buttons are, instead of as plain boxes.
 - File > Close Window closes the front window. With Notifications, Thread, Profile and most other windows in front it quit Platinum instead.
 - Text no longer overlaps or runs off the Mac's windows. The timeline's heading no longer prints over the first post, selecting a post no longer shifts its text, long names, handles and statuses are shortened, a long profile description wraps, "muted" and "blocked" no longer print on top of each other, conversation rows no longer collide, and Refresh and Post... respond where they are drawn. Tested on the host only, not on a Mac. ([#249](https://github.com/ewanc26/platinum/pull/249))
