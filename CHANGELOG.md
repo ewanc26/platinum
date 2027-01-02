@@ -39,10 +39,6 @@ pull request.
 
 - The bridge builds with `@atproto/api` 0.32, TypeScript 7 and Node 26 type definitions. ([#182](https://github.com/ewanc26/platinum/pull/182), [#183](https://github.com/ewanc26/platinum/pull/183), [#184](https://github.com/ewanc26/platinum/pull/184), [#201](https://github.com/ewanc26/platinum/pull/201))
 
-### Repository
-
-- Two PowerPC test programs run the client and its QuickTime decoding in an emulated Mac OS 9 guest, and the QEMU harness, which had never run, now boots one and captures the fixture. ([#248](https://github.com/ewanc26/platinum/pull/248))
-
 ## [0.4.0]
 
 Changelog-baseline: 0.4.0 — the version was bumped in #195 but never tagged or published.
