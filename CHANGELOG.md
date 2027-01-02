@@ -19,7 +19,7 @@ pull request.
 
 ### Fixed
 
-- The native bridge's `/v1/notifications` now returns valid JSON. Every non-empty page was missing the closing brace of its last notification, so a client could not read any of it.
+- The native bridge's `/v1/notifications` now returns valid JSON. Every non-empty page was missing the closing brace of its last notification, so a client could not read any of it. ([#227](https://github.com/ewanc26/platinum/pull/227))
 - The native bridge now likes, reposts, follows, mutes, blocks, deletes posts and opens a saved feed or list through Wolfram instead of answering `500 bridge_error`. Each write reads the viewer state first and is a no-op when the state already matches, as the Node bridge does. Mock-PDS tests cover every route and run in CI. ([#196](https://github.com/ewanc26/platinum/issues/196))
 
 ### Security
