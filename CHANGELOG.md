@@ -21,7 +21,7 @@ pull request.
 
 ### Fixed
 
-- A post that comes to more than 300 bytes once converted for the Mac, such as one with many decomposed accents, no longer shows as empty. The Mac shows as much as it holds and ends it with an ellipsis.
+- A post that comes to more than 300 bytes once converted for the Mac, such as one with many decomposed accents, no longer shows as empty. The Mac shows as much as it holds and ends it with an ellipsis. ([#242](https://github.com/ewanc26/platinum/pull/242))
 - The Conversations window now redraws. Its update and activate events were never passed to it, so it stayed blank after being covered, and the pending update was delivered again and again. ([#238](https://github.com/ewanc26/platinum/pull/238))
 - Long posts no longer lose words in the Mac's timeline. Text was cut into 111-character lines, wider than a row, so the end of each line was never drawn. Posts now wrap at word breaks to the width of the timeline, the selected-post pane, the thread window and a pinned post, and end in an ellipsis where they do not fit. ([#235](https://github.com/ewanc26/platinum/pull/235))
 - The Mac no longer drops an avatar or picture whose reference is longer than 191 characters. Both bridges serve references of up to 300. ([#234](https://github.com/ewanc26/platinum/pull/234))
