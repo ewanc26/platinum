@@ -142,10 +142,8 @@ int platinum_timeline_parse_post(platinum_post_preview *post,
 
     if (platinum_json_string_truncating(item, "text", text,
                                         sizeof(text)) == WF_OK) {
-        if (platinum_text_utf8_to_macroman(text,
-                                           text_macroman,
-                                           sizeof(text_macroman),
-                                           NULL) >= 0)
+        if (platinum_text_utf8_to_macroman_clipped(
+                    text, text_macroman, sizeof(text_macroman)) >= 0)
             timeline_copy_text(post, text_macroman);
     }
 
@@ -229,9 +227,8 @@ int platinum_timeline_parse_view(platinum_post_preview *post,
 
         if (platinum_json_string_truncating(record, "text", text,
                                             sizeof(text)) == WF_OK) {
-            if (platinum_text_utf8_to_macroman(text, text_macroman,
-                                               sizeof(text_macroman),
-                                               NULL) >= 0)
+            if (platinum_text_utf8_to_macroman_clipped(
+                    text, text_macroman, sizeof(text_macroman)) >= 0)
                 timeline_copy_text(post, text_macroman);
         }
     }

@@ -26,6 +26,13 @@ long platinum_text_utf8_to_macroman(const char *input,
                                     long capacity,
                                     long *lossy);
 
+/* For text on display: as above, but what does not fit is cut off and the
+ * result ends in an ellipsis, rather than being refused. Malformed input still
+ * returns -1. Never for an identifier. */
+long platinum_text_utf8_to_macroman_clipped(const char *input,
+                                            char *output,
+                                            long capacity);
+
 #ifdef __cplusplus
 }
 #endif

@@ -194,10 +194,15 @@ long platinum_text_macroman_to_utf8(const char *input,
     return offset;
 }
 
-long platinum_text_utf8_to_macroman(const char *input,
-                                    char *output,
-                                    long capacity,
-                                    long *lossy)
+/* MacRoman horizontal ellipsis: what marks text that was cut. */
+#define CODEC_ELLIPSIS 0xC9
+
+/* With `clip`, text past the buffer is cut instead of refused. */
+static long codec_utf8_to_macroman(const char *input,
+                                   char *output,
+                                   long capacity,
+                                   long *lossy,
+                                   int clip)
 {
     long input_length;
     long index;
@@ -239,8 +244,13 @@ long platinum_text_utf8_to_macroman(const char *input,
             placeholder_open = 0;
         }
 
-        if (offset + 1 >= capacity)
-            return -1;
+        if (offset + 1 >= capacity) {
+            if (!clip)
+                return -1;
+            if (offset > 0)
+                output[offset - 1] = (char)CODEC_ELLIPSIS;
+            break;
+        }
 
         output[offset++] = (char)value;
         index += consumed;
@@ -250,4 +260,19 @@ long platinum_text_utf8_to_macroman(const char *input,
     if (lossy != NULL)
         *lossy = ignored;
     return offset;
+}
+
+long platinum_text_utf8_to_macroman(const char *input,
+                                    char *output,
+                                    long capacity,
+                                    long *lossy)
+{
+    return codec_utf8_to_macroman(input, output, capacity, lossy, 0);
+}
+
+long platinum_text_utf8_to_macroman_clipped(const char *input,
+                                            char *output,
+                                            long capacity)
+{
+    return codec_utf8_to_macroman(input, output, capacity, NULL, 1);
 }

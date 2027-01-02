@@ -63,6 +63,40 @@ static void respond(int status, const char *body)
     last_method = 0;
 }
 
+/* 300 decomposed accents are 300 graphemes, a whole post, but 600 MacRoman
+ * bytes: "e" and a placeholder each. The row keeps what fits and says so. */
+static void test_text_past_the_buffer(void)
+{
+    static platinum_post_preview post;
+    static char accents[300 * 3 + 1];
+    static char json[1200];
+    platinum_json doc;
+    int view;
+    int i;
+
+    accents[0] = '\0';
+    for (i = 0; i < 300; i++)
+        strcat(accents, "e\xcc\x81");
+
+    for (view = 0; view < 2; view++) {
+        sprintf(json,
+                view ? "{\"uri\":\"u\",\"cid\":\"c\",\"author\":{\"did\":\"d\"},"
+                       "\"record\":{\"text\":\"%s\"}}"
+                     : "{\"uri\":\"u\",\"cid\":\"c\",\"author\":{\"did\":\"d\"},"
+                       "\"text\":\"%s\"}",
+                accents);
+        check(platinum_json_open(&doc, json) == WF_OK, "the long post is JSON");
+        check(view ? platinum_timeline_parse_view(&post, doc)
+                   : platinum_timeline_parse_post(&post, doc),
+              "the long post is read");
+        check(strlen(post.text) == PLATINUM_TEXT_MAX_CODEPOINTS &&
+                  strncmp(post.text, "e?e?", 4) == 0,
+              "a post past the buffer keeps its beginning");
+        check((unsigned char)post.text[PLATINUM_TEXT_MAX_CODEPOINTS - 1] == 0xC9,
+              "and ends in an ellipsis");
+    }
+}
+
 static void test_paging(void)
 {
     static platinum_timeline timeline;
@@ -612,6 +646,7 @@ static void test_engagement(void)
 
 int main(void)
 {
+    test_text_past_the_buffer();
     test_paging();
     test_long_cursor();
     test_escape();
