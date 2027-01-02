@@ -60,17 +60,28 @@ shows. The mapping lives in `tools/macos9-qemu/harness.py`.
 
 Requirements, all supplied by the owner and none by this repository:
 
-- `qemu-system-ppc` with the `mac99` machine (developed against QEMU 11.1.3);
-- an installed Mac OS 9.2.2 PowerPC disk image;
-- optionally the PowerPC Mac ROM QEMU should boot;
+- `qemu-system-ppc` with the `mac99` machine (run with QEMU 11.2.0);
+- an installed Mac OS 9 PowerPC disk image (run with 9.2.1);
 - optionally an HFS image containing `PlatinumFixture`, written on the host and
-  closed before QEMU starts.
+  closed before QEMU starts. It is attached as a CD-ROM.
+
+No ROM file is needed: QEMU's own OpenBIOS boots Mac OS 9. Leave
+`PLATINUM_OS9_ROM` unset unless you have firmware for `-bios`; the "Mac OS ROM"
+file from a System Folder is not that.
+
+Make the transfer image with `hfsutils`:
+
+```sh
+dd if=/dev/zero of=fix.hfs bs=1m count=4
+hformat -l FIX fix.hfs
+hcopy -m build-macos9-ppc/PlatinumFixture.bin :
+humount
+```
 
 Point the harness at them:
 
 ```sh
 export PLATINUM_OS9_BASE=/path/to/macos9.qcow2      # required
-export PLATINUM_OS9_ROM=/path/to/ppc-rom.bin        # optional
 export PLATINUM_OS9_TRANSFER=/path/to/fixture.hfs   # optional
 python3 tools/macos9-qemu/harness.py check
 ```
@@ -87,7 +98,7 @@ its display device even when the host has no window.
 
 ```sh
 python3 tools/macos9-qemu/harness.py run --out macos9-runtime \
-  --launch-keys h,o,m,e --scenarios populated,empty,one-post
+  --launch-keys f,i,x,meta_l+o,p,l,a,t,meta_l+o --key-delay 0.6
 ```
 
 Boot is detected by waiting for a framebuffer with actual content, bounded by
@@ -96,10 +107,35 @@ Boot is detected by waiting for a framebuffer with actual content, bounded by
 retains the overlay and `qemu.log`, `summary.json`, `qemu-command.json` and the
 screenshots for inspection. The overlay is deleted at the end otherwise.
 
-The fixture has to be launched inside the guest. Use a Startup Items entry or a
-small launcher on the transfer volume, and pass the keys it needs through
-`--launch-keys`. Classic Mac OS 9 has no AppleScript or Accessibility UI
-scripting, so nothing in the harness relies on it.
+The fixture has to be launched inside the guest. The keys above type the CD's
+name and Command-O, then the start of the application's name and Command-O.
+Classic Mac OS 9 has no AppleScript or Accessibility UI scripting, so nothing in
+the harness relies on it.
+
+## Test programs: the application under emulation
+
+`PLATINUM_BUILD_EMU=ON tools/build-macos9.sh ppc` builds two more PowerPC
+programs from `tools/macos9-qemu/guest/`. Neither is ever part of a release.
+
+- `PlatinumEmu` is the application with `main.c` replaced by an in-memory
+  transport (`canned.c`) over the test stub. Sign in with any made-up
+  `something.example.com` handle and any password. Production code does the rest:
+  sign-in, the timeline and its paging, and avatar decoding of `avatar.jpg` from
+  the application's folder. The first post of each page reports free heap, the
+  lowest free heap at any request, the partition size and whether virtual memory
+  is on. The figures are sampled when a request is made, before its response is
+  allocated, so they are not the peak.
+- `PlatinumQTProbe` runs `image_qt.c` against the guest's QuickTime and writes
+  the results in a window: each symbol lookup, the Component Manager open and
+  close return values and instance count, pixel values of the decoded test
+  picture, free memory around 500 decodes, and what is refused.
+
+`python3 tools/macos9-qemu/guest/images.py OUTDIR` writes the JPEGs (it needs
+macOS `sips`). Copy them beside the programs with `hcopy -r`.
+
+The QEMU mouse under `mac99,via=pmu` moves by relative, accelerated steps, so
+pointing needs feedback from screenshots; the keyboard reaches most things. The
+USB tablet device was not recognised by this guest.
 
 ## Screenshots and references
 
@@ -135,6 +171,16 @@ are absent.
   `PlatinumFixture.pef` exist and start with the PowerPC PEF header
   (`Joy!peffpwpc`). The CI binaries link the test transport stub and cannot
   reach the bridge.
-- QEMU boot, fixture launch, QMP input and screenshots: **blocked on this host**
-  — QEMU 11.1.3 and `mac99` are present, but no owner-supplied Mac OS 9 image or
-  ROM exists here. No runtime claim has been made.
+- QEMU runtime, by hand on 2027-01-02 (QEMU 11.2.0 `mac99`, Mac OS 9.2.1,
+  QuickTime 5.0.2), not in CI:
+  - the harness booted the guest and captured all ten fixture scenarios. There
+    are no committed references, so nothing was compared;
+  - `PlatinumQTProbe`: all seven symbols resolved; open and close returned 0 and
+    the instance count went 0, 1, 0, and stayed 0 after 500 pairs; 500 decodes
+    succeeded with free memory unchanged; pixels matched the source at 32 and
+    128 pixels; a 1100-pixel source, a JPEG cut at 100 bytes or at two thirds
+    and a WebP header were refused; a `@jpeg` avatar saved from the Bluesky CDN
+    decoded;
+  - `PlatinumEmu` signed in, showed a timeline with decoded avatars and paged it.
+  This is emulation over canned responses. Live fetching, TLS, timing and real
+  hardware are untested.

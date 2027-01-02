@@ -44,7 +44,8 @@ build_arch() {
     cmake -S macos9 -B "build-macos9-$arch" \
         -DCMAKE_TOOLCHAIN_FILE="$toolchain" \
         -DWOLFRAM_INCLUDE_DIR="$WOLFRAM_INCLUDE_DIR" \
-        -DPLATINUM_BUILD_FIXTURE="${PLATINUM_BUILD_FIXTURE:-OFF}"
+        -DPLATINUM_BUILD_FIXTURE="${PLATINUM_BUILD_FIXTURE:-OFF}" \
+        -DPLATINUM_BUILD_EMU="${PLATINUM_BUILD_EMU:-OFF}"
     cmake --build "build-macos9-$arch"
     echo "==> $arch application: build-macos9-$arch/Platinum.bin (MacBinary)"
     echo "==> also: build-macos9-$arch/Platinum.APPL (BasiliskII/SheepShaver)"

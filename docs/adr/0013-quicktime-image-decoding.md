@@ -48,8 +48,19 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
   add at most 24 GWorlds of 32 x 32 x 32 bits plus whatever QuickTime needs. A
   failed allocation leaves a row without a picture. The partition size needs
   settling on a real Mac.
-- Host tests run against a fake QuickTime. Nothing here has run on Mac OS 9, so
+- Host tests run against a fake QuickTime. When this was decided nothing had run on Mac OS 9 (see the
+  emulated run below), so
   ADR 0009's rule stands: no parity row says images are supported until a guest
   run shows it.
 - If QuickTime turns out not to serve, ADR 0011's route (a C89 image module in
   Wolfram) is still open.
+
+## Emulated run, 2027-01-02
+
+Run under QEMU with Mac OS 9.2.1 and QuickTime 5.0.2
+(`docs/TESTING_MACOS9.md`). The hand-written signatures behaved: every symbol
+resolved, `OpenADefaultComponent` and `CloseComponent` returned 0, no instance
+was left open after 500 pairs, decoded pixels matched the source and 500
+decodes left free memory unchanged. The application drew decoded avatars over a
+canned transport. No parity row changes: fetching from the CDN over TLS, and
+real hardware, are still untested.
