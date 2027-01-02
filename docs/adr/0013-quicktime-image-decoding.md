@@ -42,12 +42,8 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
   compared with its trap words through a summary of a mirrored copy) and no
   compiler checks them. The Component Manager ones (`OpenADefaultComponent`, `CloseComponent`) could
   not be re-checked against a published header.
-- Memory is tight and unmeasured on a Mac. The build keeps Retro68's default
-  `SIZE` of 1 MB, and the PowerPC fragment's data section is already 698 KiB
-  (mostly `image_encode.c`'s static tables) before 408 KiB of code. The pictures
-  add at most 24 GWorlds of 32 x 32 x 32 bits plus whatever QuickTime needs. A
-  failed allocation leaves a row without a picture. The partition size needs
-  settling on a real Mac.
+- Memory: the 1 MB default partition turned out too small. ADR 0014 sizes it
+  from emulated measurement; nothing is measured on a Mac.
 - Host tests run against a fake QuickTime. When this was decided nothing had run on Mac OS 9 (see the
   emulated run below), so
   ADR 0009's rule stands: no parity row says images are supported until a guest
