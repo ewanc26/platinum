@@ -12,6 +12,8 @@ References:
 - https://dev.os9.ca/techpubs/mac/HIGOS8Guide/thig-38.html
 - https://github.com/smallsco/macstodon
 
+How those guidelines apply to Platinum today is in [architecture/mac-os-9-design.md](architecture/mac-os-9-design.md).
+
 ## Design goals
 
 The interface should feel at home beside Finder, Claris applications and other Platinum-era software; remain usable at 640×480; work with a mouse or keyboard; keep network activity visibly separate from input and rendering; make selection and focus obvious; avoid requiring colour to communicate state; stay usable when the bridge is unavailable; make text the primary representation of a post; and avoid allocating large buffers or keeping unnecessary media in memory.
