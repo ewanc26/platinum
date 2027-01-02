@@ -6,6 +6,7 @@
 #include "json_min.h"
 #include "muted_words.h"
 #include "post_media.h"
+#include "text_codec.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,7 +20,6 @@ extern "C" {
 #define PLATINUM_TIMELINE_AUTHOR_MAX 64
 #define PLATINUM_TIMELINE_HANDLE_MAX 64
 #define PLATINUM_TIMELINE_TIME_MAX 32
-#define PLATINUM_TIMELINE_LINE_MAX 112
 #define PLATINUM_TIMELINE_CURSOR_MAX 255
 #define PLATINUM_TIMELINE_STATUS_MAX 127
 
@@ -32,9 +32,8 @@ typedef struct platinum_post_preview {
     char author[PLATINUM_TIMELINE_AUTHOR_MAX];
     char handle[PLATINUM_TIMELINE_HANDLE_MAX];
     char time[PLATINUM_TIMELINE_TIME_MAX];
-    char line1[PLATINUM_TIMELINE_LINE_MAX];
-    char line2[PLATINUM_TIMELINE_LINE_MAX];
-    char line3[PLATINUM_TIMELINE_LINE_MAX];
+    /* The whole post text in MacRoman, wrapped to each window as it is drawn. */
+    char text[PLATINUM_TEXT_MAX_CODEPOINTS + 1];
     long like_count;
     long repost_count;
     long reply_count;

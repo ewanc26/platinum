@@ -104,6 +104,7 @@ set(PLATINUM_SOURCES
     timeline_native.c
     ui.c
     words_native.c
+    wraptext.c
 )
 
 # Wolfram's public headers (wolfram/xrpc.h, wolfram/macos9_tls.h) are needed
@@ -176,6 +177,7 @@ if(PLATINUM_BUILD_FIXTURE)
         bridge_client.c
         json_min.c
         drawutil.c
+        wraptext.c
         state_panel.c
         screen_state.c
         test/wolfram_stub.c

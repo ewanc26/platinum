@@ -42,9 +42,7 @@ static void fill(platinum_timeline *timeline, int count, int cursor)
         sprintf(timeline->posts[index].author, "Author %d", index);
         sprintf(timeline->posts[index].handle, "@author%d.example", index);
         sprintf(timeline->posts[index].time, "%02d:%02d", 9 + index % 10, index);
-        sprintf(timeline->posts[index].line1, "Post number %d", index);
-        timeline->posts[index].line2[0] = '\0';
-        timeline->posts[index].line3[0] = '\0';
+        sprintf(timeline->posts[index].text, "Post number %d", index);
         timeline->posts[index].like_count = index;
         timeline->posts[index].repost_count = index / 2;
     }
@@ -418,9 +416,9 @@ static void test_avatar_rows(void)
     layout_for(&layout, 640, 480);
     layout.detail.top = layout.detail.bottom;
     fill(&timeline, 1, 0);
-    memset(timeline.posts[0].line1, 'x', PLATINUM_TIMELINE_LINE_MAX - 1);
+    memset(timeline.posts[0].text, 'x', PLATINUM_TEXT_MAX_CODEPOINTS);
     strcpy(timeline.posts[0].media.avatar, "the-avatar");
-    line = timeline.posts[0].line1;
+    line = timeline.posts[0].text;
     platinum_ui_state_init(&state);
     state.selected_post = 1; /* selecting insets a row */
 
@@ -441,16 +439,133 @@ static void test_avatar_rows(void)
           "in a 32 px box");
     at = drawn(line);
     check(at >= 0 && stub_text_x[at] == plain_x + 38, "the text moves right");
-    /* The stub's characters are 7 px wide. */
+    /* The stub's characters are 7 px wide. A word too long for the row is
+     * split, never drawn past it. */
     width = at >= 0 ? (short)(layout.timeline.right - stub_text_x[at]) : 0;
-    check(at >= 0 && stub_text_length[at] == width / 7 &&
-              width / 7 < PLATINUM_TIMELINE_LINE_MAX - 1,
-          "an overlong line is cut to the row");
+    check(at >= 0 && stub_text_length[at] > 0 &&
+              stub_text_length[at] <= width / 7,
+          "an overlong word is split at the row");
+}
+
+/*
+ * What the timeline rows drew at `x` rebuilds the post from its start, each
+ * line within the row, nothing skipped but the spaces it broke at. Returns the
+ * number of characters of `text` accounted for, or -1.
+ */
+static long covered(const char *text, short x, short right, int *lines,
+                    int *ellipses)
+{
+    long at = 0;
+    int i;
+
+    *lines = 0;
+    *ellipses = 0;
+    for (i = 0; i < stub_text_count; i++) {
+        const char *piece = (const char *)stub_text[i];
+        long length = stub_text_length[i];
+
+        /* The stub's pen stays where MoveTo left it, so an ellipsis has
+         * its line's x too. */
+        if (stub_text_x[i] == x && length == 1 &&
+            (unsigned char)piece[0] == 0xC9) {
+            (*ellipses)++;
+            continue;
+        }
+        if (stub_text_x[i] != x || piece < text || piece > text + strlen(text))
+            continue;
+        while (text[at] == ' ' || text[at] == '\r' || text[at] == '\n')
+            at++;
+        if (piece != text + at || x + 7 * length > right)
+            return -1;
+        /* A line ends where a word does. */
+        if (text[at + length] != '\0' && text[at + length] != ' ' &&
+            text[at + length] != '\r')
+            return -1;
+        at += length;
+        (*lines)++;
+    }
+    return at;
+}
+
+static void test_wrapped_rows(void)
+{
+    static platinum_timeline timeline;
+    static WindowRecord window;
+    platinum_ui_layout layout;
+    platinum_ui_state state;
+    platinum_session signed_in;
+    char *text;
+    long got;
+    int width;
+    int lines;
+    int ellipses;
+    int i;
+    short x;
+
+    memset(&signed_in, 0, sizeof(signed_in));
+    signed_in.client = (platinum_atproto_client *)&window;
+    fill(&timeline, 1, 0);
+    text = timeline.posts[0].text;
+    platinum_ui_state_init(&state);
+    state.selected_post = 1;
+
+    for (width = 512; width <= 640; width += 128) {
+        SetRect(&window.portRect, 0, 0, (short)width, 480);
+        layout_for(&layout, (short)width, 480);
+        layout.detail.top = layout.detail.bottom;
+        x = (short)(layout.timeline.left + 8);
+
+        /* Short enough for three lines: every word is drawn. */
+        text[0] = '\0';
+        for (i = 0; i < 24; i++)
+            strcat(text, "word ");
+        strcat(text, "end");
+        stub_text_count = 0;
+        platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+        got = covered(text, x, layout.timeline.right, &lines, &ellipses);
+        check(got == (long)strlen(text), "no word is lost between lines");
+        check(lines > 1 && lines <= 3 && ellipses == 0, "on up to three lines");
+
+        /* Too long for the row: three lines and an ellipsis. */
+        text[0] = '\0';
+        for (i = 0; i < 60; i++)
+            strcat(text, "word ");
+        stub_text_count = 0;
+        platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+        got = covered(text, x, layout.timeline.right, &lines, &ellipses);
+        check(got > 0 && lines == 3 && ellipses == 1,
+              "a post too long for the row says so with an ellipsis");
+    }
+
+    /* The selected post's pane wraps too, inside the pane and above the
+     * counts. */
+    SetRect(&window.portRect, 0, 0, 640, 480);
+    layout_for(&layout, 640, 480);
+    state.selected_post = 0;
+    text[0] = '\0';
+    for (i = 0; i < 59; i++)
+        strcat(text, "word ");
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    got = covered(text, (short)(layout.detail.left + 12),
+                  (short)(layout.detail.right - 12), &lines, &ellipses);
+    check(got >= (long)strlen(text) - 1 && lines == 4 && ellipses == 0,
+          "the selected post is shown whole");
+    state.selected_post = 1;
+    layout.detail.top = layout.detail.bottom;
+
+    /* A line break is honoured, and blank lines take no room. */
+    strcpy(text, "first\r\rsecond");
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    got = covered(text, x, layout.timeline.right, &lines, &ellipses);
+    check(got == (long)strlen(text) && lines == 2, "line breaks break the line");
 }
 
 int main(void)
 {
     test_avatar_rows();
+    test_wrapped_rows();
     test_layout();
     test_mouse();
     test_keys();

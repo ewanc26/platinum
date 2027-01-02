@@ -1,5 +1,6 @@
 #include "thread.h"
 #include "drawutil.h"
+#include "wraptext.h"
 #include "scrollbar.h"
 
 #include <Quickdraw.h>
@@ -131,8 +132,9 @@ static void thread_draw_row(const platinum_thread *thread, short index,
         platinum_draw_text("This post", indent + 320, top);
     else if (item->depth < 0)
         platinum_draw_text("Earlier", indent + 320, top);
-    platinum_draw_text(item->post.line1, indent, top + 14);
-    platinum_draw_text(item->post.line2, indent, top + 28);
+    platinum_draw_wrapped(item->post.text, indent, (short)(top + 14),
+                          (short)(thread->window->portRect.right - 24 - indent),
+                          14, 2);
 }
 
 void platinum_thread_draw(platinum_thread *thread)

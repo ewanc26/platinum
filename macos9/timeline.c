@@ -66,45 +66,10 @@ static void timeline_set_status(platinum_timeline *timeline,
     timeline->status[length] = '\0';
 }
 
-static void timeline_copy_wrapped_text(platinum_post_preview *post,
-                                       const char *text)
+/* `text` is converted already, into a buffer no larger than the row's. */
+static void timeline_copy_text(platinum_post_preview *post, const char *text)
 {
-    long length;
-    long offset;
-    long remaining;
-    long chunk;
-    char *destination;
-
-    if (post == NULL)
-        return;
-
-    post->line1[0] = '\0';
-    post->line2[0] = '\0';
-    post->line3[0] = '\0';
-
-    if (text == NULL)
-        return;
-
-    length = (long)strlen(text);
-    offset = 0;
-
-    while (offset < length && offset < 336) {
-        remaining = length - offset;
-        chunk = remaining;
-        if (chunk > PLATINUM_TIMELINE_LINE_MAX - 1)
-            chunk = PLATINUM_TIMELINE_LINE_MAX - 1;
-
-        if (offset < PLATINUM_TIMELINE_LINE_MAX - 1)
-            destination = post->line1;
-        else if (offset < (PLATINUM_TIMELINE_LINE_MAX - 1) * 2)
-            destination = post->line2;
-        else
-            destination = post->line3;
-
-        memcpy(destination, text + offset, (size_t)chunk);
-        destination[chunk] = '\0';
-        offset += chunk;
-    }
+    strcpy(post->text, text);
 }
 
 int platinum_timeline_parse_post(platinum_post_preview *post,
@@ -181,7 +146,7 @@ int platinum_timeline_parse_post(platinum_post_preview *post,
                                            text_macroman,
                                            sizeof(text_macroman),
                                            NULL) >= 0)
-            timeline_copy_wrapped_text(post, text_macroman);
+            timeline_copy_text(post, text_macroman);
     }
 
     post->like_count = timeline_json_number(item, "likeCount");
@@ -267,7 +232,7 @@ int platinum_timeline_parse_view(platinum_post_preview *post,
             if (platinum_text_utf8_to_macroman(text, text_macroman,
                                                sizeof(text_macroman),
                                                NULL) >= 0)
-                timeline_copy_wrapped_text(post, text_macroman);
+                timeline_copy_text(post, text_macroman);
         }
     }
 

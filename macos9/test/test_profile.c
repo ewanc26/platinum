@@ -57,7 +57,7 @@ static void test_other(void)
     check(strcmp(profile.target_did, "did:plc:bob") == 0, "DID kept exactly");
     check(profile.followers_count == 3 && strcmp(profile.display_name, "Bob") == 0,
           "ordinary fields read");
-    check(profile.has_pinned == 1 && strstr(profile.pinned.line1, "pinned words") != NULL,
+    check(profile.has_pinned == 1 && strstr(profile.pinned.text, "pinned words") != NULL,
           "pinned post read");
 
     respond(WF_OK, 200, "{\"did\":\"did:plc:me\",\"handle\":\"me.test\","
@@ -223,7 +223,7 @@ static void test_native_profile(void)
     check(strcmp(profile.target_did, "did:plc:bob") == 0, "DID kept exactly");
     check(profile.followers_count == 3 && strcmp(profile.display_name, "Bob") == 0,
           "ordinary fields read");
-    check(profile.has_pinned == 1 && strstr(profile.pinned.line1, "pinned words") != NULL,
+    check(profile.has_pinned == 1 && strstr(profile.pinned.text, "pinned words") != NULL,
           "pinnedPost read as a postView");
     check(strcmp(profile.following_uri,
                  "at://did:plc:me/app.bsky.graph.follow/f1") == 0 &&
