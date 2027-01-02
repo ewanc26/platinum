@@ -19,11 +19,12 @@ timeline pages padded to 240 KB. A public 20-post `getAuthorFeed` answer was
 - At 1 MB the first timeline page loaded, and loading older posts and
   refreshing both failed: there was no room for the page.
 - The heap in use with 40 rows, avatars decoded and no response held was
-  1,464,448 bytes. It is sampled when a request is made, so it is not the peak.
+  1,464,448 bytes in a 3072 KiB run and 1,497,752 bytes in a 2560 KiB run. It
+  is sampled when a request is made, so it is not the peak.
 - With 40 rows, an older page and a refresh, 1024 KiB failed and 1152 KiB
   passed.
-- In every run the Process Manager gave 562,504 bytes more than `SIZE`. Why is
-  not known, so the numbers below do not rely on it.
+- The Process Manager gave between 562,504 and 575,112 bytes more than `SIZE`,
+  varying by run. Why is not known, so the numbers below do not rely on it.
 
 ## Calculated, not measured
 
@@ -38,7 +39,8 @@ Transport headers that Retro68 does not have (#41). What the real one should add
 | macTLS and Wolfram transport code | 153,600 | an estimate; neither was compiled |
 | Connections and their state | 102,400 | an estimate; one BearSSL client, X.509 context and record buffer is 39,600 |
 
-With the measured 1,464,448 bytes that is 2,702,824 bytes, about 2,640 KiB.
+With the larger measured figure, 1,497,752 bytes, that is 2,736,128 bytes, about
+2,672 KiB.
 
 ## Decision
 
