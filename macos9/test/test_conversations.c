@@ -485,6 +485,8 @@ static void test_native(void)
               == WF_OK &&
               c.count == 4 && strcmp(last_param_values[1], "next") == 0,
           "older conversations page by cursor");
+    check(strstr(c.status, "Loading") == NULL,
+          "the loading status does not stay");
 
     /* An expired access token: refresh unproxied, retry proxied. */
     scripted(kConvos);
