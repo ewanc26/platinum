@@ -267,7 +267,7 @@ int platinum_notifications_handle_event(
                     &notifications->scrollbar,
                     event,
                     &notifications->scroll_row)) {
-                InvalRect(&notifications->window->portRect);
+                platinum_window_invalidate(notifications->window);
                 return PLATINUM_NOTIFICATIONS_NONE;
             }
 
@@ -303,7 +303,7 @@ int platinum_notifications_handle_event(
                             notifications->focus >= last
                                 ? 0
                                 : (short)(notifications->focus + 1);
-                    InvalRect(&notifications->window->portRect);
+                    platinum_window_invalidate(notifications->window);
                     return PLATINUM_NOTIFICATIONS_NONE;
                 }
                 if (platinum_panel_key_is_return(event)) {
@@ -361,7 +361,7 @@ int platinum_notifications_handle_event(
                  (event->message & charCodeMask) == 'R'))
                 return PLATINUM_NOTIFICATIONS_REFRESH;
 
-            InvalRect(&notifications->window->portRect);
+            platinum_window_invalidate(notifications->window);
             return PLATINUM_NOTIFICATIONS_NONE;
 
         default:
@@ -388,5 +388,5 @@ void platinum_notifications_set_status(
         notifications->status[length] = '\0';
     }
     if (notifications->window != NULL)
-        InvalRect(&notifications->window->portRect);
+        platinum_window_invalidate(notifications->window);
 }

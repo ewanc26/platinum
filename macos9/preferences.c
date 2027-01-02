@@ -86,7 +86,7 @@ void platinum_preferences_set_status(platinum_preferences *preferences,
     preferences->status[length] = '\0';
 
     if (preferences->window != NULL)
-        InvalRect(&preferences->window->portRect);
+        platinum_window_invalidate(preferences->window);
 }
 
 void platinum_preferences_draw(platinum_preferences *preferences)

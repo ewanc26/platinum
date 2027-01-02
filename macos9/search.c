@@ -73,7 +73,7 @@ void platinum_search_set_status(platinum_search *search, const char *status)
         search->status[sizeof(search->status) - 1] = '\0';
     }
     if (search->window != NULL)
-        InvalRect(&search->window->portRect);
+        platinum_window_invalidate(search->window);
 }
 
 OSErr platinum_search_open(platinum_search *search, int mode)
@@ -276,7 +276,7 @@ int platinum_search_handle_event(platinum_search *search, EventRecord *event)
                     TEActivate(search->field);
                 else
                     TEDeactivate(search->field);
-                InvalRect(&search->window->portRect);
+                platinum_window_invalidate(search->window);
                 return PLATINUM_SEARCH_NONE;
             }
             if (platinum_panel_key_is_return(event) &&

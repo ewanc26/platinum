@@ -3,6 +3,7 @@
  * lost session. */
 
 #include "application_internal.h"
+#include "drawutil.h"
 
 /* Private messages must not outlive the account that could read them. A
  * typed draft does, unless the user signed out: a session can expire while a
@@ -11,7 +12,7 @@ static void forget_conversations(platinum_application *app)
 {
     platinum_conversations_forget(&app->conversations);
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }
 
 void platinum_application_open_preferences(

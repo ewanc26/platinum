@@ -70,7 +70,7 @@ void platinum_compose_set_text(platinum_compose *compose, const char *text)
         return;
     platinum_textfield_set(compose->text, text);
     if (compose->window != NULL)
-        InvalRect(&compose->window->portRect);
+        platinum_window_invalidate(compose->window);
 }
 
 void platinum_compose_close(platinum_compose *compose)
@@ -217,7 +217,7 @@ int platinum_compose_handle_event(platinum_compose *compose,
             if (compose->reply_uri[0] == '\0' &&
                 PtInRect(where, &cancel_rect)) {
                 (void)platinum_compose_cycle_gate(compose);
-                InvalRect(&compose->window->portRect);
+                platinum_window_invalidate(compose->window);
                 return PLATINUM_COMPOSE_NONE;
             }
 
@@ -299,5 +299,5 @@ void platinum_compose_set_status(platinum_compose *compose,
     }
 
     if (compose->window != NULL)
-        InvalRect(&compose->window->portRect);
+        platinum_window_invalidate(compose->window);
 }

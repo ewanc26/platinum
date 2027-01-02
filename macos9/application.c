@@ -170,7 +170,6 @@ void platinum_application_quit(platinum_application *app)
          app->compose.quote_uri[0] != '\0') &&
         platinum_textfield_length(app->compose.text) > 0) {
         SelectWindow(app->compose.window);
-        SetPort((GrafPtr)app->compose.window);
         platinum_compose_set_status(&app->compose,
                                     "Post or cancel this before quitting.");
         return;
@@ -725,6 +724,6 @@ void platinum_application_invalidate(platinum_application *app)
      * closed is that disposed window, not this one. */
     GetPort(&old_port);
     SetPort((GrafPtr)app->window);
-    InvalRect(&app->window->portRect);
+    platinum_window_invalidate(app->window);
     SetPort(old_port);
 }

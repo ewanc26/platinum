@@ -63,7 +63,7 @@ void platinum_apppw_set_status(platinum_apppw *apppw, const char *status)
         apppw->status[sizeof(apppw->status) - 1] = '\0';
     }
     if (apppw->window != NULL)
-        InvalRect(&apppw->window->portRect);
+        platinum_window_invalidate(apppw->window);
 }
 
 void platinum_apppw_set_resolving(platinum_apppw *apppw, int resolving)
@@ -79,7 +79,7 @@ void platinum_apppw_set_resolving(platinum_apppw *apppw, int resolving)
          * invalidation would not repaint until the request finished. */
         platinum_apppw_draw(apppw);
     } else {
-        InvalRect(&apppw->window->portRect);
+        platinum_window_invalidate(apppw->window);
     }
 }
 
@@ -111,7 +111,7 @@ void platinum_apppw_set_resolved(platinum_apppw *apppw, const char *handle,
     apppw->key_focus = PLATINUM_APPPW_FOCUS_CANCEL;
     apppw->status[0] = '\0';
     if (apppw->window != NULL)
-        InvalRect(&apppw->window->portRect);
+        platinum_window_invalidate(apppw->window);
 }
 
 OSErr platinum_apppw_open(platinum_apppw *apppw, const char *handle)
@@ -257,7 +257,7 @@ static void apppw_focus(platinum_apppw *apppw, short field)
     apppw->key_focus = field;
     if (apppw_field(apppw) != NULL)
         TEActivate(apppw_field(apppw));
-    InvalRect(&apppw->window->portRect);
+    platinum_window_invalidate(apppw->window);
 }
 
 int platinum_apppw_handle_event(platinum_apppw *apppw, EventRecord *event)
@@ -347,7 +347,7 @@ int platinum_apppw_handle_event(platinum_apppw *apppw, EventRecord *event)
             }
             if (apppw->key_focus == PLATINUM_APPPW_FOCUS_PASSWORD) {
                 if (platinum_secret_key(&apppw->password, key))
-                    InvalRect(&apppw->window->portRect);
+                    platinum_window_invalidate(apppw->window);
                 return PLATINUM_APPPW_NONE;
             }
             if (apppw->key_focus != PLATINUM_APPPW_FOCUS_HANDLE)

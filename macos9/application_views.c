@@ -1,6 +1,7 @@
 /* Opening and refreshing the windows: timeline, thread, profile, people, search and notifications. */
 
 #include "application_internal.h"
+#include "drawutil.h"
 
 const char *platinum_application_bridge_notice(platinum_application *app)
 {
@@ -166,7 +167,7 @@ void platinum_application_show_author(platinum_application *app)
                                          app->timeline.posts[index].handle);
     platinum_application_recover_auth(app, status);
     if (app->profile.window != NULL)
-        InvalRect(&app->profile.window->portRect);
+        platinum_window_invalidate(app->profile.window);
 }
 
 /* Likers, reposters (of the selected post) or followers, following (of the
@@ -241,7 +242,7 @@ void platinum_application_show_people(platinum_application *app,
 
     platinum_application_recover_auth(app, status);
     if (app->people.window != NULL)
-        InvalRect(&app->people.window->portRect);
+        platinum_window_invalidate(app->people.window);
 }
 
 void platinum_application_more_people(platinum_application *app)
@@ -281,7 +282,7 @@ void platinum_application_more_people(platinum_application *app)
         ++app->people.scroll_row;
     }
     if (app->people.window != NULL)
-        InvalRect(&app->people.window->portRect);
+        platinum_window_invalidate(app->people.window);
 }
 
 /* Run the query typed in the Search window and show the results. */
@@ -335,7 +336,7 @@ void platinum_application_run_search(platinum_application *app)
                 &app->thread, client, query, "Posts matching your search");
             platinum_application_recover_auth(app, status);
             if (app->thread.window != NULL)
-                InvalRect(&app->thread.window->portRect);
+                platinum_window_invalidate(app->thread.window);
         } else {
             if (platinum_people_open(&app->people) != noErr)
                 return;
@@ -344,7 +345,7 @@ void platinum_application_run_search(platinum_application *app)
                 "Accounts matching your search (click one)");
             platinum_application_recover_auth(app, status);
             if (app->people.window != NULL)
-                InvalRect(&app->people.window->portRect);
+                platinum_window_invalidate(app->people.window);
         }
         return;
     }
@@ -382,7 +383,7 @@ void platinum_application_run_search(platinum_application *app)
                                            "Posts matching your search");
         platinum_application_recover_auth(app, status);
         if (app->thread.window != NULL)
-            InvalRect(&app->thread.window->portRect);
+            platinum_window_invalidate(app->thread.window);
     } else {
         if (platinum_people_open(&app->people) != noErr)
             return;
@@ -391,7 +392,7 @@ void platinum_application_run_search(platinum_application *app)
                                       "Accounts matching your search (click one)");
         platinum_application_recover_auth(app, status);
         if (app->people.window != NULL)
-            InvalRect(&app->people.window->portRect);
+            platinum_window_invalidate(app->people.window);
     }
 }
 
@@ -412,7 +413,7 @@ void platinum_application_show_words(platinum_application *app)
         status = platinum_words_show_native(&app->people, client);
         platinum_application_recover_auth(app, status);
         if (app->people.window != NULL)
-            InvalRect(&app->people.window->portRect);
+            platinum_window_invalidate(app->people.window);
         return;
     }
     bridge = people_bridge(app);
@@ -423,7 +424,7 @@ void platinum_application_show_words(platinum_application *app)
         NULL, "Muted words (click one, then View > Remove Muted Word)");
     platinum_application_recover_auth(app, status);
     if (app->people.window != NULL)
-        InvalRect(&app->people.window->portRect);
+        platinum_window_invalidate(app->people.window);
 }
 
 /* Remove the muted word selected in the People window. */
@@ -444,7 +445,7 @@ void platinum_application_remove_word(platinum_application *app)
             platinum_people_set_status(
                 &app->people, "Open Muted Words and click one first.");
         if (app->people.window != NULL)
-            InvalRect(&app->people.window->portRect);
+            platinum_window_invalidate(app->people.window);
         return;
     }
     strcpy(word, row->uri);
@@ -460,7 +461,7 @@ void platinum_application_remove_word(platinum_application *app)
                                   : "The word could not be removed.");
             platinum_application_recover_auth(app, status);
             if (app->people.window != NULL)
-                InvalRect(&app->people.window->portRect);
+                platinum_window_invalidate(app->people.window);
             return;
         }
         platinum_application_show_words(app);
@@ -476,7 +477,7 @@ void platinum_application_remove_word(platinum_application *app)
                                    "The word could not be removed.");
         platinum_application_recover_auth(app, status);
         if (app->people.window != NULL)
-            InvalRect(&app->people.window->portRect);
+            platinum_window_invalidate(app->people.window);
         return;
     }
     platinum_application_show_words(app);
@@ -516,7 +517,7 @@ void platinum_application_show_posts(platinum_application *app)
     }
     platinum_application_recover_auth(app, status);
     if (app->thread.window != NULL)
-        InvalRect(&app->thread.window->portRect);
+        platinum_window_invalidate(app->thread.window);
 }
 
 void platinum_application_more_posts(platinum_application *app)
@@ -550,7 +551,7 @@ void platinum_application_more_posts(platinum_application *app)
         ++app->thread.scroll_row;
     }
     if (app->thread.window != NULL)
-        InvalRect(&app->thread.window->portRect);
+        platinum_window_invalidate(app->thread.window);
 }
 
 /* Saved feeds or the account's lists, as rows to click. */
@@ -590,7 +591,7 @@ void platinum_application_show_named(platinum_application *app,
     }
     platinum_application_recover_auth(app, status);
     if (app->people.window != NULL)
-        InvalRect(&app->people.window->portRect);
+        platinum_window_invalidate(app->people.window);
 }
 
 /* A clicked row in the People window: open the account, feed or list. */
@@ -629,7 +630,7 @@ void platinum_application_open_person(platinum_application *app)
             return;
         platinum_application_recover_auth(app, status);
         if (app->thread.window != NULL)
-            InvalRect(&app->thread.window->portRect);
+            platinum_window_invalidate(app->thread.window);
     } else if (app->people.kind == PLATINUM_PEOPLE_LISTS) {
         /* The list replaces what is in the window, so copy the name first. */
         char name[PLATINUM_PEOPLE_NAME_MAX];
@@ -648,7 +649,7 @@ void platinum_application_open_person(platinum_application *app)
             return;
         platinum_application_recover_auth(app, status);
         if (app->people.window != NULL)
-            InvalRect(&app->people.window->portRect);
+            platinum_window_invalidate(app->people.window);
     } else {
         if (platinum_profile_open(&app->profile) != noErr)
             return;
@@ -661,7 +662,7 @@ void platinum_application_open_person(platinum_application *app)
             return;
         platinum_application_recover_auth(app, status);
         if (app->profile.window != NULL)
-            InvalRect(&app->profile.window->portRect);
+            platinum_window_invalidate(app->profile.window);
     }
 }
 
@@ -691,7 +692,7 @@ void platinum_application_follow(platinum_application *app)
                  : platinum_profile_set_follow(&app->profile, bridge,
                                                !app->profile.following);
     platinum_application_recover_auth(app, status);
-    InvalRect(&app->profile.window->portRect);
+    platinum_window_invalidate(app->profile.window);
 }
 
 /* Mute or block (or undo it) on the account in the Profile window. Muting is
@@ -735,7 +736,7 @@ void platinum_application_relate(platinum_application *app, int kind)
                  : platinum_profile_set_relation(&app->profile, bridge, kind,
                                                  on);
     platinum_application_recover_auth(app, status);
-    InvalRect(&app->profile.window->portRect);
+    platinum_window_invalidate(app->profile.window);
 }
 
 /* Open the thread around the selected post. The native session first; the
@@ -771,7 +772,7 @@ void platinum_application_show_thread(platinum_application *app)
                                         app->timeline.posts[index].uri);
     platinum_application_recover_auth(app, status);
     if (app->thread.window != NULL)
-        InvalRect(&app->thread.window->portRect);
+        platinum_window_invalidate(app->thread.window);
 }
 
 /* Mute or unmute the thread in the Thread window. The native session first;
@@ -855,7 +856,7 @@ void platinum_application_check_diag(platinum_application *app)
                               config != NULL ? config->bridge_url : NULL,
                               platinum_session_is_paired(&app->session),
                               client, app->last_error, (long)FreeMem());
-    InvalRect(&app->diagwin.window->portRect);
+    platinum_window_invalidate(app->diagwin.window);
 }
 
 void platinum_application_load_older(platinum_application *app)
@@ -993,7 +994,7 @@ void platinum_application_older_notifications(
         ++app->notifications.scroll_row;
     }
     if (app->notifications.window != NULL)
-        InvalRect(&app->notifications.window->portRect);
+        platinum_window_invalidate(app->notifications.window);
 }
 
 void platinum_application_refresh_notifications(
@@ -1036,7 +1037,7 @@ void platinum_application_refresh_notifications(
         }
     }
     if (app->notifications.window != NULL)
-        InvalRect(&app->notifications.window->portRect);
+        platinum_window_invalidate(app->notifications.window);
 }
 
 /* Conversations: the list, the open conversation and its composer. */
@@ -1125,7 +1126,7 @@ void platinum_application_refresh_conversations(platinum_application *app)
             &app->conversations, platinum_session_bridge(&app->session));
     chat_recover(app, status);
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }
 
 void platinum_application_older_conversations(platinum_application *app)
@@ -1158,7 +1159,7 @@ void platinum_application_older_conversations(platinum_application *app)
             app->conversations.list_row = 0;
     }
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }
 
 void platinum_application_open_conversation(platinum_application *app)
@@ -1183,7 +1184,7 @@ void platinum_application_open_conversation(platinum_application *app)
             &app->conversations, platinum_session_bridge(&app->session), -1);
     chat_recover(app, status);
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }
 
 void platinum_application_older_messages(platinum_application *app)
@@ -1216,7 +1217,7 @@ void platinum_application_older_messages(platinum_application *app)
             app->conversations.message_row = 0;
     }
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }
 
 void platinum_application_send_message(platinum_application *app)
@@ -1260,5 +1261,5 @@ void platinum_application_send_message(platinum_application *app)
             "Not sent. Press Send again to use the bridge.");
     chat_recover(app, status);
     if (app->conversations.window != NULL)
-        InvalRect(&app->conversations.window->portRect);
+        platinum_window_invalidate(app->conversations.window);
 }

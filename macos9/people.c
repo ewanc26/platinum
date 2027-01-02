@@ -246,7 +246,7 @@ int platinum_people_handle_event(platinum_people *people, EventRecord *event)
 
             if (platinum_scrollbar_handle_mouse(&people->scrollbar, event,
                                                 &people->scroll_row)) {
-                InvalRect(&people->window->portRect);
+                platinum_window_invalidate(people->window);
                 return PLATINUM_PEOPLE_NONE;
             }
 
@@ -258,7 +258,7 @@ int platinum_people_handle_event(platinum_people *people, EventRecord *event)
                 if ((where.v - 38) / kPeopleRowHeight < people_visible_rows(people) &&
                     row >= 0 && row < (short)people->count) {
                     people->selected = row;
-                    InvalRect(&people->window->portRect);
+                    platinum_window_invalidate(people->window);
                     return PLATINUM_PEOPLE_OPEN;
                 }
             }
@@ -290,7 +290,7 @@ int platinum_people_handle_event(platinum_people *people, EventRecord *event)
                         people->focus = people->focus >= last
                                             ? 0
                                             : (short)(people->focus + 1);
-                    InvalRect(&people->window->portRect);
+                    platinum_window_invalidate(people->window);
                     return PLATINUM_PEOPLE_NONE;
                 }
                 if (platinum_panel_key_is_return(event)) {
@@ -339,7 +339,7 @@ int platinum_people_handle_event(platinum_people *people, EventRecord *event)
                 default:
                     break;
             }
-            InvalRect(&people->window->portRect);
+            platinum_window_invalidate(people->window);
             return PLATINUM_PEOPLE_NONE;
 
         default:

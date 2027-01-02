@@ -119,7 +119,7 @@ OSErr platinum_help_open(platinum_help *help, short kind)
         return paramErr;
     if (help->window != NULL) {
         if (help->kind == kind) {
-            InvalRect(&help->window->portRect);
+            platinum_window_invalidate(help->window);
             SelectWindow(help->window);
             return noErr;
         }
@@ -215,7 +215,7 @@ int platinum_help_handle_event(platinum_help *help, EventRecord *event)
             key = (unsigned char)(event->message & charCodeMask);
             if (key == '\t') {
                 help->focus = help->focus == 1 ? 0 : 1;
-                InvalRect(&help->window->portRect);
+                platinum_window_invalidate(help->window);
                 return PLATINUM_HELP_NONE;
             }
             if ((event->modifiers & cmdKey) != 0 && (key == 'w' || key == 'W'))

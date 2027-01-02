@@ -26,7 +26,7 @@ void platinum_profile_set_status(platinum_profile *profile,
     if (status != NULL)
         (void)platinum_panel_from_message(status, &profile->panel);
     if (profile->window != NULL)
-        InvalRect(&profile->window->portRect);
+        platinum_window_invalidate(profile->window);
 }
 
 static void profile_close_rect(const platinum_profile *profile, Rect *rect)

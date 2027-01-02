@@ -22,6 +22,7 @@ pull request.
 
 ### Fixed
 
+- Refreshing or changing a window behind another one now repaints that window, not whichever was drawn last. (PRNUM)
 - Cut, Copy, Paste and Select All now work in the text fields, through the clipboard other applications use. The password field is left out. ([#258](https://github.com/ewanc26/platinum/pull/258))
 - Command-K, W, F and comma now work from the main window, and Command-Q while Sign In is in front. Closing a window leaves the one behind it in front, quitting no longer throws away an unsent reply or quote, and asking for another kind of search replaces the open Search window. ([#257](https://github.com/ewanc26/platinum/pull/257))
 - The PowerPC application now asks for enough memory: 3 MB, and no less than 2.75 MB. With the old 1 MB, loading older posts and refreshing ran out of memory in an emulated Mac OS 9 guest. ([#255](https://github.com/ewanc26/platinum/pull/255))

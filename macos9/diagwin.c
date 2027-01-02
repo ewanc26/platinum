@@ -63,7 +63,7 @@ void platinum_diagwin_set_status(platinum_diagwin *diagwin,
         diagwin->status[PLATINUM_DIAGWIN_STATUS_MAX] = '\0';
     }
     if (diagwin->window != NULL)
-        InvalRect(&diagwin->window->portRect);
+        platinum_window_invalidate(diagwin->window);
 }
 
 void platinum_diagwin_init(platinum_diagwin *diagwin)
@@ -213,7 +213,7 @@ int platinum_diagwin_handle_event(platinum_diagwin *diagwin,
                     diagwin->focus = diagwin->focus >= last
                                          ? 0
                                          : (short)(diagwin->focus + 1);
-                InvalRect(&diagwin->window->portRect);
+                platinum_window_invalidate(diagwin->window);
                 return PLATINUM_DIAGWIN_NONE;
             }
             if (platinum_panel_key_is_return(event)) {
