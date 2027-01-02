@@ -189,3 +189,37 @@ if(PLATINUM_BUILD_FIXTURE)
         ${WOLFRAM_INCLUDE_DIR}
     )
 endif()
+
+# Test tooling for the emulated runtime layer (docs/TESTING_MACOS9.md). Off by
+# default and never part of a release. PlatinumEmu is the application with
+# main.c replaced by a scripted, in-memory transport.
+option(PLATINUM_BUILD_EMU "Build the Mac OS 9 emulation test programs" OFF)
+if(PLATINUM_BUILD_EMU AND CMAKE_SYSTEM_NAME MATCHES "RetroPPC")
+    set(PLATINUM_GUEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../tools/macos9-qemu/guest)
+    set(PLATINUM_EMU_SOURCES ${PLATINUM_SOURCES})
+    list(REMOVE_ITEM PLATINUM_EMU_SOURCES main.c)
+    add_application(PlatinumEmu
+        TYPE "APPL"
+        CREATOR "PTLE"
+        ${PLATINUM_EMU_SOURCES}
+        ${PLATINUM_GUEST_DIR}/canned.c
+        test/wolfram_stub.c
+        resources/icon.r
+    )
+    target_include_directories(PlatinumEmu PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/retro68-includes
+        ${CMAKE_CURRENT_SOURCE_DIR}/test
+        ${WOLFRAM_INCLUDE_DIR}
+    )
+    add_application(PlatinumQTProbe
+        TYPE "APPL"
+        CREATOR "PTLQ"
+        image_qt.c
+        ${PLATINUM_GUEST_DIR}/probe.c
+    )
+    target_include_directories(PlatinumQTProbe PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/retro68-includes
+    )
+endif()

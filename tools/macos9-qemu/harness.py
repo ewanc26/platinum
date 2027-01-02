@@ -21,10 +21,13 @@ What it never does
 Downloads, bundles or redistributes Mac OS 9 media, ROMs or disk images. Those
 must be supplied through the environment by the owner:
 
-    PLATINUM_OS9_BASE      installed Mac OS 9.2.2 PowerPC disk image (required)
-    PLATINUM_OS9_ROM       PowerPC Mac ROM QEMU boots with (optional)
+    PLATINUM_OS9_BASE      installed Mac OS 9 PowerPC disk image (required)
+    PLATINUM_OS9_ROM       firmware to pass as -bios (optional; leave unset
+                           for QEMU's own OpenBIOS, which boots Mac OS 9. A
+                           "Mac OS ROM" system file is not firmware)
     PLATINUM_OS9_TRANSFER  HFS image holding PlatinumFixture, already written
-                           on the host and closed (optional, read-only here)
+                           on the host and closed (optional; attached as a
+                           CD-ROM)
     PLATINUM_OS9_QEMU      qemu-system-ppc to use (default: from PATH)
 
 Every run uses a fresh qcow2 overlay on the base image, which is opened
@@ -49,6 +52,8 @@ import tempfile
 import time
 
 MACHINE = "mac99"
+# The PMU variant gives the ADB keyboard and mouse that Mac OS 9 drives.
+MACHINE_OPTIONS = "via=pmu"
 DEFAULT_QEMU = "qemu-system-ppc"
 DEFAULT_QEMU_IMG = "qemu-img"
 QMP_TIMEOUT = 180.0
@@ -205,7 +210,7 @@ def start_qemu(args: argparse.Namespace, overlay: pathlib.Path, qmp_socket: path
     qemu = found["qemu"]
     command = [
         qemu,
-        "-machine", MACHINE,
+        "-machine", f"{MACHINE},{MACHINE_OPTIONS}",
         "-cpu", "G4",
         "-m", str(args.memory),
         "-display", "none",
@@ -215,12 +220,14 @@ def start_qemu(args: argparse.Namespace, overlay: pathlib.Path, qmp_socket: path
     ]
     if args.debug_vnc:
         command[command.index("-display") + 1] = "vnc=127.0.0.1:1"
-    if found["rom"] is not None:
-        command += ["-bios", str(found["rom"])]
-    if found["transfer"] is not None:
+    if found["media"]["rom"] is not None:
+        command += ["-bios", str(found["media"]["rom"])]
+    if found["media"]["transfer"] is not None:
         # Read-only: the host wrote the fixture onto this image and closed it
         # before QEMU started, and nothing writes it back during the run.
-        command += ["-drive", f"file={found['transfer']},format=raw,media=disk,if=ide,readonly=on"]
+        # A CD-ROM, not a hard disk: QEMU refuses a read-only IDE disk, and
+        # Mac OS 9 mounts a plain HFS volume from a CD.
+        command += ["-drive", f"file={found['media']['transfer']},format=raw,media=cdrom,if=ide,readonly=on"]
     log = args.out / "qemu.log"
     args.out.mkdir(parents=True, exist_ok=True)
     with open(log, "wb") as handle:
@@ -283,13 +290,16 @@ def wait_for_gui(qmp: QMP, out: pathlib.Path, timeout: float) -> float:
     raise QMPError(f"the guest produced no usable framebuffer within {timeout:.0f}s")
 
 
-def send_key(qmp: QMP, qcode: str) -> None:
-    for down in (True, False):
-        qmp.command(
-            "input-send-event",
-            events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": qcode}}}],
-        )
-        time.sleep(0.05)
+def send_key(qmp: QMP, chord: str) -> None:
+    """Press a key, or a chord such as meta_l+o (Command-O)."""
+    keys = chord.split("+")
+    for down, order in ((True, keys), (False, keys[::-1])):
+        for qcode in order:
+            qmp.command(
+                "input-send-event",
+                events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": qcode}}}],
+            )
+            time.sleep(0.08)
 
 
 def send_mouse(qmp: QMP, dx: int, dy: int, button: bool = False) -> None:
@@ -428,7 +438,8 @@ def check(_args: argparse.Namespace) -> int:
     missing = []
     for name, path in found["media"].items():
         if path is None:
-            missing.append(f"PLATINUM_OS9_{name.upper()} is not set")
+            if name == "base":
+                missing.append(f"PLATINUM_OS9_{name.upper()} is not set")
         elif not path.exists():
             missing.append(f"PLATINUM_OS9_{name.upper()} points at {path}, which does not exist")
         else:
@@ -452,10 +463,12 @@ def main() -> int:
     run_parser = sub.add_parser("run", help="boot the guest headless and capture fixture scenarios")
     run_parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("macos9-runtime"))
     run_parser.add_argument("--scenarios", default=",".join(SCENARIOS))
-    run_parser.add_argument("--launch-keys", default="", help="QMP key names the guest launcher needs")
+    run_parser.add_argument("--launch-keys", default="", help="comma-separated QMP key names or chords that launch the fixture")
     run_parser.add_argument("--memory", type=int, default=512)
     run_parser.add_argument("--boot-timeout", type=float, default=BOOT_TIMEOUT)
-    run_parser.add_argument("--settle", type=float, default=15.0)
+    # The firmware screen already counts as content, so this has to cover the
+    # whole of Mac OS 9 starting up.
+    run_parser.add_argument("--settle", type=float, default=90.0)
     run_parser.add_argument("--key-delay", type=float, default=1.5)
     run_parser.add_argument("--launch-wait", type=float, default=20.0)
     run_parser.add_argument("--debug-vnc", action="store_true", help="VNC on 127.0.0.1:5901 instead of none")

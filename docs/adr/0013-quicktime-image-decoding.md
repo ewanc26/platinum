@@ -53,3 +53,13 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
   run shows it.
 - If QuickTime turns out not to serve, ADR 0011's route (a C89 image module in
   Wolfram) is still open.
+
+## Emulated run, 2027-01-02
+
+Run under QEMU with Mac OS 9.2.1 and QuickTime 5.0.2
+(`docs/TESTING_MACOS9.md`). The hand-written signatures behaved: every symbol
+resolved, `OpenADefaultComponent` and `CloseComponent` returned 0, no instance
+was left open after 500 pairs, decoded pixels matched the source and 500
+decodes left free memory unchanged. The application drew decoded avatars over a
+canned transport. No parity row changes: fetching from the CDN over TLS, and
+real hardware, are still untested.

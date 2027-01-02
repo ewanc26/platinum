@@ -4,7 +4,8 @@
  * Retro68 has import libraries for QuickTime but no declarations for the
  * Graphics Importer, so the signatures below are written here from Apple's
  * ImageCompression.h and Component Manager interfaces and resolved by name.
- * They are the one part of this file no compiler can check.
+ * They are the one part of this file no compiler can check; PlatinumQTProbe
+ * (docs/TESTING_MACOS9.md) exercises them in an emulated guest.
  */
 
 #include "image_qt.h"

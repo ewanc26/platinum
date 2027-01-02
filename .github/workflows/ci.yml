@@ -520,7 +520,8 @@ jobs:
         run: tools/build-macos9.sh 68k
 
       - name: Build for PowerPC
-        run: tools/build-macos9.sh ppc
+        # With the emulation test programs, so they cannot rot unnoticed.
+        run: PLATINUM_BUILD_EMU=ON tools/build-macos9.sh ppc
 
       - name: Check the PowerPC build is a real PEF application
         run: |
@@ -529,7 +530,9 @@ jobs:
           test -f build-macos9-ppc/PlatinumFixture.bin
           for pef in \
             build-macos9-ppc/Platinum.pef \
-            build-macos9-ppc/PlatinumFixture.pef
+            build-macos9-ppc/PlatinumFixture.pef \
+            build-macos9-ppc/PlatinumEmu.pef \
+            build-macos9-ppc/PlatinumQTProbe.pef
           do
             test -f "$pef"
             test "$(head -c 12 "$pef")" = "Joy!peffpwpc"
