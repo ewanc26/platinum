@@ -156,8 +156,9 @@ lookup is deliberately not used (ADR 0003).
   and gcc with `-pedantic-errors -Wall -Wextra -Werror`, then the host test
   binaries run. This is a dialect and logic check, not Mac OS 9 validation.
 - **Runtime:** `tools/macos9-qemu/harness.py` can boot an owner-supplied Mac OS
-  9.2.2 image under QEMU with QMP input and screenshots. It is blocked here
-  because no image or ROM is present; nothing is downloaded.
+  9 image under QEMU with QMP input and screenshots. It is not in CI, because
+  the image is never committed; what has been run by hand is recorded in
+  `docs/TESTING_MACOS9.md`.
 
 ## Phases
 

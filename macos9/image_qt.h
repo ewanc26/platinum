@@ -16,7 +16,8 @@ extern "C" {
  * QuickTime is looked up at run time through the Code Fragment Manager, not
  * linked: a Mac with it removed still launches Platinum and shows no pictures.
  * On 68k it is never looked up (ADR 0010: 68k is not a network client).
- * None of this has run on a Mac.
+ * Checked under QEMU with QuickTime 5.0.2 (docs/TESTING_MACOS9.md), not on a
+ * Mac.
  */
 
 /* The largest source side accepted, in pixels, whatever size is drawn. */

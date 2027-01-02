@@ -783,7 +783,7 @@ When real Mac OS 9 hardware is available, validate:
 - recovery from network failure;
 - recovery from a bridge restart.
 
-Do not describe emulator or modern-host testing as hardware validation. The QEMU layer in `docs/TESTING_MACOS9.md` is a separate, recorded layer: it proves a Mac OS 9 guest booted, drew the application and accepted synthetic QMP input. It does not prove timing, Open Transport networking or behaviour on real hardware, and it needs an owner-supplied installation image that is never committed.
+Do not describe emulator or modern-host testing as hardware validation. The QEMU layer in `docs/TESTING_MACOS9.md` is a separate, recorded layer: it proves a Mac OS 9 guest booted, drew the application and accepted synthetic QMP input. It does not prove timing, Open Transport networking or behaviour on real hardware, and it needs an owner-supplied installation image that is never committed. The guest test programs under `tools/macos9-qemu/guest/` (`PLATINUM_BUILD_EMU`) run the application over canned responses and probe QuickTime; CI builds them for PowerPC and never runs them.
 
 ---
 
