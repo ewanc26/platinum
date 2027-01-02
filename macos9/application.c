@@ -598,6 +598,7 @@ void platinum_application_handle_event(platinum_application *app,
         case mouseDown:
             part = FindWindow(event->where, &window);
             if (part == inMenuBar) {
+                platinum_application_update_edit_menu(app);
                 choice = MenuSelect(event->where);
                 platinum_application_handle_menu(app, choice);
                 HiliteMenu(0);

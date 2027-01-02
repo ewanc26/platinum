@@ -107,6 +107,13 @@ set(PLATINUM_SOURCES
     wraptext.c
 )
 
+# Retro68's interfaces declare the Scrap Manager but ship no Scrap.h.
+include(CheckIncludeFile)
+check_include_file(Scrap.h PLATINUM_HAVE_SCRAP_H)
+if(NOT PLATINUM_HAVE_SCRAP_H)
+    add_compile_definitions(PLATINUM_NO_SCRAP_H)
+endif()
+
 # PowerPC needs a bigger partition than Retro68's 1 MB default (ADR 0014).
 # 68k is unmeasured and keeps the default.
 set(PLATINUM_PARTITION_RESOURCES "")

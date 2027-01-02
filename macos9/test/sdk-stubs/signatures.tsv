@@ -18,6 +18,7 @@ DrawChar|void|CharParameter
 DrawMenuBar|void|
 DrawString|void|ConstStringPtr
 DrawText|void|Ptr;INTEGER;INTEGER
+EnableItem|void|MenuHandle;INTEGER
 EndUpdate|void|WindowPtr
 EqualRect|Boolean|const Rect*;const Rect*
 EraseRect|void|const Rect*
@@ -50,6 +51,7 @@ GetHandleSize|Size|Handle
 GetMenu|MenuHandle|INTEGER
 GetNextEvent|Boolean|INTEGER;EventRecord*
 GetPort|void|GrafPtr*
+GetScrap|LONGINT|Handle;ResType;LONGINT*
 GetSharedLibrary|OSErr|ConstStr63Param;OSType;LoadFlags;ConnectionID*;Ptr*;Str255
 GlobalToLocal|void|Point*
 HGetState|SignedByte|Handle
@@ -87,6 +89,7 @@ PaintRect|void|const Rect*
 PenPat|void|const Pattern*
 PenSize|void|INTEGER;INTEGER
 PtInRect|Boolean|Point;const Rect*
+PutScrap|LONGINT|LONGINT;ResType;Ptr
 SelectWindow|void|WindowPtr
 SetControlMaximum|void|ControlHandle;INTEGER
 SetControlMinimum|void|ControlHandle;INTEGER
@@ -98,13 +101,16 @@ SetPort|void|GrafPtr
 SetRect|void|Rect*;INTEGER;INTEGER;INTEGER;INTEGER
 ShowControl|void|ControlHandle
 StringWidth|INTEGER|ConstStringPtr
+SysBeep|void|INTEGER
 TEActivate|void|TEHandle
 TEAutoView|void|Boolean;TEHandle
 TEClick|void|Point;Boolean;TEHandle
 TEDeactivate|void|TEHandle
+TEDelete|void|TEHandle
 TEDispose|void|TEHandle
 TEGetText|CharsHandle|TEHandle
 TEInit|void|
+TEInsert|void|Ptr;LONGINT;TEHandle
 TEKey|void|CharParameter;TEHandle
 TENew|TEHandle|const Rect*;const Rect*
 TESetSelect|void|LONGINT;LONGINT;TEHandle
@@ -115,3 +121,4 @@ TextSize|void|INTEGER
 TrackControl|INTEGER|ControlHandle;Point;ControlActionUPP
 UnlockPixels|void|PixMapHandle
 WaitNextEvent|Boolean|INTEGER;EventRecord*;LONGINT;RgnHandle
+ZeroScrap|LONGINT|

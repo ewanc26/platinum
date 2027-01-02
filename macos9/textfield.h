@@ -40,6 +40,25 @@ void platinum_textfield_set(TEHandle field, const char *text);
 int platinum_textfield_key(TEHandle field, const EventRecord *event,
                            long max_chars, int single_line);
 
+/*
+ * Replace the selection with `length` bytes of `text`, under the same rules as
+ * typing: a single-line field takes only the first line, and text that would go
+ * past `max_chars` is refused whole rather than clipped. Other control
+ * characters become spaces. Returns 1 if the text went in.
+ */
+int platinum_textfield_insert(TEHandle field, const char *text, long length,
+                              long max_chars, int single_line);
+
+/* The Edit menu's commands, through the desk scrap so that text moves between
+ * applications. Copy and Cut leave the scrap alone with nothing selected. */
+void platinum_textfield_copy_selection(TEHandle field);
+void platinum_textfield_cut(TEHandle field);
+int platinum_textfield_paste(TEHandle field, long max_chars, int single_line);
+void platinum_textfield_select_all(TEHandle field);
+
+/* 1 when the desk scrap holds text. */
+int platinum_textfield_can_paste(void);
+
 #ifdef __cplusplus
 }
 #endif

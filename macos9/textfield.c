@@ -2,7 +2,17 @@
 
 #include <Memory.h>
 #include <Quickdraw.h>
+#ifdef PLATINUM_NO_SCRAP_H
+#include <OSUtils.h> /* Retro68's interfaces: set by CMakeLists.txt */
+#else
+#include <Scrap.h>
+#endif
 #include <string.h>
+
+/* 'TEXT', written as a number: a multi-character constant warns. */
+#define PLATINUM_SCRAP_TEXT 0x54455854L
+/* No field is longer than this. */
+#define PLATINUM_TEXTFIELD_INSERT_MAX 1024
 
 TEHandle platinum_textfield_new(WindowPtr window, const Rect *view)
 {
@@ -103,4 +113,111 @@ int platinum_textfield_key(TEHandle field, const EventRecord *event,
 
     TEKey((char)key, field);
     return 1;
+}
+
+int platinum_textfield_insert(TEHandle field, const char *text, long length,
+                              long max_chars, int single_line)
+{
+    char clean[PLATINUM_TEXTFIELD_INSERT_MAX];
+    long room;
+    long used;
+    long i;
+    char c;
+
+    if (field == NULL || text == NULL || length <= 0)
+        return 0;
+    room = max_chars - platinum_textfield_length(field) +
+           ((long)(*field)->selEnd - (long)(*field)->selStart);
+    if (room > (long)sizeof(clean))
+        room = (long)sizeof(clean);
+
+    used = 0;
+    for (i = 0; i < length; i++) {
+        c = text[i];
+        if (c == '\n' && i > 0 && text[i - 1] == '\r')
+            continue;
+        if (c == '\n')
+            c = '\r';
+        if (c == '\r' && single_line)
+            break;
+        if (((unsigned char)c < 32 && c != '\r') || (unsigned char)c == 127)
+            c = ' ';
+        if (used >= room)
+            return 0;
+        clean[used++] = c;
+    }
+    if (used == 0)
+        return 0;
+
+    if ((*field)->selEnd > (*field)->selStart)
+        TEDelete(field);
+    TEInsert(clean, used, field);
+    return 1;
+}
+
+void platinum_textfield_copy_selection(TEHandle field)
+{
+    CharsHandle text;
+    SignedByte state;
+    long start;
+    long length;
+
+    if (field == NULL)
+        return;
+    start = (long)(*field)->selStart;
+    length = (long)(*field)->selEnd - start;
+    text = TEGetText(field);
+    if (length <= 0 || text == NULL)
+        return;
+
+    state = HGetState((Handle)text);
+    HLock((Handle)text);
+    ZeroScrap();
+    PutScrap(length, PLATINUM_SCRAP_TEXT, (Ptr)(*text) + start);
+    HSetState((Handle)text, state);
+}
+
+void platinum_textfield_cut(TEHandle field)
+{
+    if (field == NULL || (*field)->selEnd <= (*field)->selStart)
+        return;
+    platinum_textfield_copy_selection(field);
+    TEDelete(field);
+}
+
+int platinum_textfield_paste(TEHandle field, long max_chars, int single_line)
+{
+    Handle scrap;
+    long offset;
+    long length;
+    int done;
+
+    if (field == NULL)
+        return 0;
+    scrap = NewHandle(0);
+    if (scrap == NULL)
+        return 0;
+
+    done = 0;
+    length = GetScrap(scrap, PLATINUM_SCRAP_TEXT, &offset);
+    if (length > 0) {
+        HLock(scrap);
+        done = platinum_textfield_insert(field, *scrap, length, max_chars,
+                                         single_line);
+    }
+    DisposeHandle(scrap);
+    return done;
+}
+
+void platinum_textfield_select_all(TEHandle field)
+{
+    if (field != NULL)
+        TESetSelect(0, 32767, field);
+}
+
+int platinum_textfield_can_paste(void)
+{
+    long offset;
+
+    return GetScrap(NULL, PLATINUM_SCRAP_TEXT, &offset) > 0;
 }

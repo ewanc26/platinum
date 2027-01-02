@@ -26,7 +26,7 @@ guidelines for Mac OS 9 that were consulted here; applying the Mac OS 8 ones is
 | A dialog has a default button, ringed, worked by Return and Enter. Escape and Command-period cancel. | [8] ch. 2 | The keys (ADR 0012). | No ring anywhere (#251). |
 | One focus ring at a time, in the highlight colour; Tab and Shift-Tab move it. | [8] ch. 3 | Tab order and a visible focus. | The ring is a black inset rectangle. |
 | Unavailable actions are dimmed, not removed. | [HIG] Perceived Stability | Menu items stay put. | Post and View items are never dimmed (#251). |
-| Standard menus and commands mean the same in every application; Close closes the active window. | [HIG] Consistency, File Menu | File, Edit, View, Window, Help; Command-W, Q, N. | Close Window quit the app from most windows (fixed with this document). Cut, Copy and Paste are dead (#250). Several command keys do nothing (#245). |
+| Standard menus and commands mean the same in every application; Close closes the active window. | [HIG] Consistency, File Menu | File, Edit, View, Window, Help; Command-W, Q, N. | Close Window quit the app from most windows (fixed with this document). Command keys (#245) and Cut, Copy and Paste (#250) work. |
 | A list box has a white field, a two-pixel frame, arrow-key movement and type selection. | [8] ch. 2, List Boxes | Arrow keys. | Hand-drawn rows, no type selection. |
 | A window header states what is in the window; a list view header heads its columns. | [8] ch. 2, Window Headers | | Neither; Notifications draws bare column words. |
 | A placard is a small information panel, often left of a horizontal scroll bar. | [8] ch. 2, Placards | | Not used. |
@@ -61,4 +61,4 @@ set out like a letter, a status bar along the bottom of every window.
 **Recommendation: A, with its bottom bar replaced by a window header**, built
 from the list view header, window header and list box frame rather than look-alike
 drawing. B's rows could follow as a View menu choice. Neither is built; the choice
-is still open. The work in #250 and #251 is needed either way.
+is still open. The work in #251 is needed either way.

@@ -28,6 +28,7 @@ void InsertMenu(MenuHandle menu, short beforeID);
 /* The command-key equivalent of an item. */
 void SetItemCmd(MenuHandle theMenu, short item, short cmdChar);
 void DisableItem(MenuHandle menu, short itemID);
+void EnableItem(MenuHandle menu, short itemID);
 void DeleteMenu(short menuID);
 void DisposeMenu(MenuHandle menu);
 
