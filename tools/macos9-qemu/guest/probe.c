@@ -34,6 +34,7 @@ typedef long (*probe_count_fn)(void *component);
 
 static WindowPtr window;
 static short line_y = 14;
+static short line_x = 8;
 
 static void say(const char *text)
 {
@@ -44,7 +45,7 @@ static void say(const char *text)
         length = 255;
     pname[0] = (unsigned char)length;
     memcpy(pname + 1, text, length);
-    MoveTo(8, line_y);
+    MoveTo(line_x, line_y);
     DrawString(pname);
     line_y = (short)(line_y + 13);
 }
@@ -80,7 +81,8 @@ static long read_file(const char *name, unsigned char *out)
     memcpy(pname + 1, name, pname[0]);
     if (FSOpen(pname, 0, &file) != noErr)
         return 0;
-    if (FSRead(file, &length, out) != noErr && length >= FILE_MAX)
+    /* Only reaching the end of the file means all of it was read. */
+    if (FSRead(file, &length, out) != eofErr)
         length = 0;
     FSClose(file);
     return length;
@@ -203,6 +205,10 @@ static void decodes(const platinum_qt *qt)
     length = read_file("avatar.jpg", jpeg);
     sprintf(line, "avatar.jpg: %ld bytes", length);
     say(line);
+    if (length == 0) {
+        say("avatar.jpg missing or unreadable: nothing below was tested");
+        return;
+    }
     small = platinum_qt_decode(qt, jpeg, length, 32);
     full = platinum_qt_decode(qt, jpeg, length, 128);
     say(small != NULL && full != NULL ? "decode at 32 and 128: ok"
@@ -244,12 +250,19 @@ static void decodes(const platinum_qt *qt)
             decoded, before, free_memory());
     say(line);
 
+    /* The second column: the first is full. */
+    line_x = 360;
+    line_y = 14;
     other_length = read_file("large.jpg", other);
-    picture = platinum_qt_decode(qt, other, other_length, 32);
-    sprintf(line, "1100 px source (%ld bytes): %s", other_length,
-            picture == NULL ? "refused" : "ACCEPTED");
-    say(line);
-    platinum_picture_dispose(picture);
+    if (other_length == 0) {
+        say("large.jpg missing: size limit NOT tested");
+    } else {
+        picture = platinum_qt_decode(qt, other, other_length, 32);
+        sprintf(line, "1100 px source (%ld bytes): %s", other_length,
+                picture == NULL ? "refused" : "ACCEPTED");
+        say(line);
+        platinum_picture_dispose(picture);
+    }
 
     picture = platinum_qt_decode(qt, jpeg, 100, 32);
     sprintf(line, "first 100 bytes only: %s",

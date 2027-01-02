@@ -177,7 +177,7 @@ def preflight(require_media: bool) -> dict:
     missing = []
     if require_media:
         if found["base"] is None:
-            missing.append("PLATINUM_OS9_BASE (installed Mac OS 9.2.2 PowerPC disk image)")
+            missing.append("PLATINUM_OS9_BASE (installed Mac OS 9 PowerPC disk image)")
         elif not found["base"].exists():
             missing.append(f"PLATINUM_OS9_BASE points at {found['base']}, which does not exist")
         if found["rom"] is not None and not found["rom"].exists():
@@ -350,7 +350,7 @@ def run(args: argparse.Namespace) -> int:
         for item in found["missing"]:
             print(f"  missing: {item}", file=sys.stderr)
         print(
-            "Supply an installed Mac OS 9.2.2 PowerPC image through PLATINUM_OS9_BASE. "
+            "Supply an installed Mac OS 9 PowerPC image through PLATINUM_OS9_BASE. "
             "See docs/TESTING_MACOS9.md; nothing is downloaded or committed.",
             file=sys.stderr,
         )
@@ -394,7 +394,7 @@ def run(args: argparse.Namespace) -> int:
             # Launch the fixture from the transfer volume the owner prepared:
             # an alias in the guest's Startup Items or a launcher script. The
             # harness sends the keystrokes the launcher documents.
-            for key in args.launch_keys.split(","):
+            for key in filter(None, args.launch_keys.split(",")):
                 send_key(qmp, key)
                 time.sleep(args.key_delay)
             time.sleep(args.launch_wait)
@@ -450,7 +450,10 @@ def check(_args: argparse.Namespace) -> int:
             print(f"  {item}", file=sys.stderr)
         print("Nothing was downloaded. See docs/TESTING_MACOS9.md.", file=sys.stderr)
         return 2
-    print("\nall runtime inputs are present")
+    if found["media"]["transfer"] is None:
+        print("\nPLATINUM_OS9_TRANSFER is not set: `run` can only boot (exit 3)")
+    else:
+        print("\nall runtime inputs are present")
     return 0
 
 

@@ -48,7 +48,8 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
   add at most 24 GWorlds of 32 x 32 x 32 bits plus whatever QuickTime needs. A
   failed allocation leaves a row without a picture. The partition size needs
   settling on a real Mac.
-- Host tests run against a fake QuickTime. Nothing here has run on Mac OS 9, so
+- Host tests run against a fake QuickTime. When this was decided nothing had run on Mac OS 9 (see the
+  emulated run below), so
   ADR 0009's rule stands: no parity row says images are supported until a guest
   run shows it.
 - If QuickTime turns out not to serve, ADR 0011's route (a C89 image module in

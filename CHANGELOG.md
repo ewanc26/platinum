@@ -41,7 +41,7 @@ pull request.
 
 ### Repository
 
-- Two PowerPC test programs run the client and its QuickTime decoding in an emulated Mac OS 9 guest, and the QEMU harness, which had never run, now boots one and captures the fixture.
+- Two PowerPC test programs run the client and its QuickTime decoding in an emulated Mac OS 9 guest, and the QEMU harness, which had never run, now boots one and captures the fixture. ([#248](https://github.com/ewanc26/platinum/pull/248))
 
 ## [0.4.0]
 

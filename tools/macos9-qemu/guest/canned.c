@@ -91,8 +91,12 @@ static void canned_load_avatar(void)
         canned_avatar = TempNewHandle(length, &err);
         if (canned_avatar != NULL) {
             TempHLock(canned_avatar, &err);
-            if (FSRead(file, &length, *canned_avatar) == noErr)
+            if (FSRead(file, &length, *canned_avatar) == noErr) {
                 canned_avatar_length = length;
+            } else {
+                TempDisposeHandle(canned_avatar, &err);
+                canned_avatar = NULL;
+            }
         }
     }
     FSClose(file);
