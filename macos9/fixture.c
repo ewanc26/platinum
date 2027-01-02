@@ -69,14 +69,16 @@ static void fixture_fill(int count, int long_text)
         sprintf(timeline.posts[index].handle, "@fixture%d.example", index);
         sprintf(timeline.posts[index].time, "%02d:%02d", 9 + index % 10, index);
         if (long_text && index == 0) {
-            strcpy(timeline.posts[index].line1, "A deliberately long line that reaches the right edge of the timeline");
-            strcpy(timeline.posts[index].line2, "A second long line, clear of the scroll bar, showing wrapping");
-            strcpy(timeline.posts[index].line3, "Third line: the row still fits its 62-point height.");
+            strcpy(timeline.posts[index].text,
+                   "A deliberately long post that reaches the right edge of "
+                   "the timeline and wraps at a space, clear of the scroll "
+                   "bar. It carries on far enough that the row's three lines "
+                   "cannot hold it all, so the last of them ends in an "
+                   "ellipsis while the row keeps its 62-point height.");
         } else {
-            sprintf(timeline.posts[index].line1,
-                    "Fixture post %d: a short line of text.", index);
-            strcpy(timeline.posts[index].line2,
-                   index % 2 == 0 ? "A second line of fixture text." : "");
+            sprintf(timeline.posts[index].text,
+                    "Fixture post %d: a short line of text.%s", index,
+                    index % 2 == 0 ? "\rA second line of fixture text." : "");
         }
         timeline.posts[index].like_count = index;
         timeline.posts[index].repost_count = index / 3;

@@ -107,9 +107,8 @@ void LineTo(short x, short y)
  * arguments are the first byte and the byte count. */
 void DrawText(Ptr text, short length, short y)
 {
-    (void)length;
     if (stub_text_count < 256) {
-        stub_text[stub_text_count] = text;
+        stub_text[stub_text_count] = text + length;
         stub_text_x[stub_text_count] = stub_pen_x;
         stub_text_length[stub_text_count] = y;
         stub_text_count++;

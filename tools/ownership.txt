@@ -61,6 +61,8 @@ macos9/named_native.c              atproto   # savedFeedsPrefV2/getFeedGenerator
 macos9/named_native.h              atproto
 macos9/words_native.c              atproto   # getPreferences read-modify-write for the muted-words screen; no Toolbox, so it links on a host
 macos9/words_native.h              atproto
+macos9/wraptext.c                  platform  # wrap post text to a window's width in QuickDraw
+macos9/wraptext.h                  platform
 macos9/application.c               platform  # event loop, dispatch and drawing
 macos9/application.h               platform
 macos9/application_auth.c          platform  # signing in with a pairing code or an app password, signing out

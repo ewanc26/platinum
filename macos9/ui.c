@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "wraptext.h"
 #include "drawutil.h"
 #include "screen_state.h"
 #include "state_panel.h"
@@ -44,20 +45,6 @@ static void platinum_ui_text(const char *text)
 }
 
 /* As platinum_ui_text, but only the characters that fit in `width` pixels. */
-static void platinum_ui_text_within(const char *text, short width)
-{
-    short length = 0;
-    long used = 0;
-
-    while (text[length] != '\0') {
-        used += CharWidth((unsigned char)text[length]);
-        if (used > width)
-            break;
-        length++;
-    }
-    DrawText((Ptr)text, 0, length);
-}
-
 static void platinum_ui_button(const Rect *bounds, StringPtr title)
 {
     long text_width;
@@ -242,18 +229,12 @@ static void platinum_ui_draw_post(WindowPtr window,
     MoveTo(row.right - 60, row.top + 14);
     platinum_ui_text(post->time);
 
-    MoveTo(text_left, row.top + 34);
-    platinum_ui_text_within(post->line1, (short)(row.right - text_left));
-
-    if (post->line2[0] != 0) {
-        MoveTo(text_left, row.top + 48);
-        platinum_ui_text_within(post->line2, (short)(row.right - text_left));
-    }
-
-    if (post->line3[0] != 0) {
-        MoveTo(text_left, row.top + 60);
-        platinum_ui_text_within(post->line3, (short)(row.right - text_left));
-    }
+    /* One width for the row whether or not it is selected and inset. */
+    platinum_draw_wrapped(
+        post->text, text_left, (short)(row.top + 34),
+        (short)(layout->timeline.right - layout->timeline.left - 16 -
+                (state->draw_avatar != NULL ? 38 : 0)),
+        13, 3);
 }
 
 static void platinum_ui_draw_detail(WindowPtr window,
@@ -265,6 +246,8 @@ static void platinum_ui_draw_detail(WindowPtr window,
     unsigned short count;
     const platinum_post_preview *post;
     Rect button;
+    short lines;
+    short counts_top;
 
     posts = platinum_timeline_posts(timeline);
     count = platinum_timeline_post_count(timeline);
@@ -285,13 +268,17 @@ static void platinum_ui_draw_detail(WindowPtr window,
     MoveTo(layout->detail.left + 12, layout->detail.top + 36);
     platinum_ui_text(post->handle);
 
-    MoveTo(layout->detail.left + 12, layout->detail.top + 56);
-    platinum_ui_text(post->line1);
-
-    if (post->line2[0] != 0) {
-        MoveTo(layout->detail.left + 12, layout->detail.top + 70);
-        platinum_ui_text(post->line2);
-    }
+    /* As many lines as leave room for the counts under them. */
+    lines = (short)((layout->detail.bottom - layout->detail.top - 62) / 14);
+    if (lines < 1)
+        lines = 1;
+    lines = platinum_draw_wrapped(
+        post->text, (short)(layout->detail.left + 12),
+        (short)(layout->detail.top + 56),
+        (short)(layout->detail.right - layout->detail.left - 24), 14, lines);
+    counts_top = (short)(56 + 14 * lines);
+    if (counts_top < 90)
+        counts_top = 90;
 
     /* State is spelt out in words, never shown by colour or a glyph alone. */
     {
@@ -302,7 +289,7 @@ static void platinum_ui_draw_detail(WindowPtr window,
                 post->repost_count,
                 post->repost_count == 1 ? "repost" : "reposts",
                 post->reposted ? " (you reposted it)" : "");
-        MoveTo(layout->detail.left + 12, layout->detail.top + 90);
+        MoveTo(layout->detail.left + 12, layout->detail.top + counts_top);
         platinum_ui_text(line);
     }
 

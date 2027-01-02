@@ -1,5 +1,6 @@
 #include "profile.h"
 #include "drawutil.h"
+#include "wraptext.h"
 
 #include <Quickdraw.h>
 #include <stdio.h>
@@ -131,8 +132,9 @@ void platinum_profile_draw(platinum_profile *profile)
 
     if (profile->has_pinned) {
         platinum_draw_text("Pinned post:", 16, 204);
-        platinum_draw_text(profile->pinned.line1, 16, 220);
-        platinum_draw_text(profile->pinned.line2, 16, 234);
+        platinum_draw_wrapped(
+            profile->pinned.text, 16, 220,
+            (short)(profile->window->portRect.right - 32), 14, 2);
     }
 
     profile_close_rect(profile, &close_rect);

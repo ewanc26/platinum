@@ -233,7 +233,7 @@ static void test_native_timeline(void)
           "native refresh carries the access token");
     check(strcmp(timeline.posts[0].time, "12:34") == 0,
           "native view reads record.createdAt");
-    check(strcmp(timeline.posts[0].line1, "post 0") == 0,
+    check(strcmp(timeline.posts[0].text, "post 0") == 0,
           "native view reads record.text");
     check(timeline.posts[0].liked == 1,
           "native viewer.like sets the like flag");
@@ -398,7 +398,7 @@ static void test_native_timeline(void)
           "a view without a record still shows");
     check(timeline.posts[0].liked == 0 && timeline.posts[0].reposted == 0,
           "an empty viewer is neither liked nor reposted");
-    check(timeline.posts[0].line1[0] == '\0',
+    check(timeline.posts[0].text[0] == '\0',
           "a view without a record has no text");
 
     platinum_atproto_client_free(client);

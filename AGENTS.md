@@ -202,7 +202,8 @@ platinum/
 │   ├── timeline_native.c
 │   ├── ui.c
 │   ├── ui.h
-│   └── words_native.c
+│   ├── words_native.c
+│   └── wraptext.c
 └── .github/
     └── workflows/
         └── ci.yml

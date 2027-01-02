@@ -20,6 +20,7 @@ pull request.
 
 ### Fixed
 
+- Long posts no longer lose words in the Mac's timeline. Text was cut into 111-character lines, wider than a row, so the end of each line was never drawn. Posts now wrap at word breaks to the width of the timeline, the selected-post pane, the thread window and a pinned post, and end in an ellipsis where they do not fit.
 - The Mac no longer drops an avatar or picture whose reference is longer than 191 characters. Both bridges serve references of up to 300. ([#234](https://github.com/ewanc26/platinum/pull/234))
 - The native bridge's `/v1/profile` now sends your avatar, and other people's, as the Node bridge does. It had left the field out. ([#233](https://github.com/ewanc26/platinum/pull/233))
 - Avatars and post images are no longer dropped. The AppView now links them without a format suffix, which both bridges refused; they now ask the CDN for JPEG. ([#231](https://github.com/ewanc26/platinum/pull/231))

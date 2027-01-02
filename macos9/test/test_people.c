@@ -680,7 +680,7 @@ static void test_named_contents(void)
           "the feed URI and page size are asked for");
     check(thread.native_feed == 1 && thread.count == 20 &&
               strcmp(thread.items[0].post.author, "A") == 0 &&
-              strcmp(thread.items[0].post.line1, "post 0") == 0 &&
+              strcmp(thread.items[0].post.text, "post 0") == 0 &&
               thread.items[0].depth == 0 &&
               strcmp(thread.heading, "Great feed") == 0,
           "feed posts fill the list with no depths");
@@ -688,7 +688,7 @@ static void test_named_contents(void)
 
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 0 && thread.count == 40 &&
-              strcmp(thread.items[39].post.line1, "post 39") == 0,
+              strcmp(thread.items[39].post.text, "post 39") == 0,
           "the next feed page is appended");
     check(last_param_count == 3 &&
               strcmp(last_param_names[2], "cursor") == 0 &&
@@ -697,7 +697,7 @@ static void test_named_contents(void)
 
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 20 && thread.count == 40 &&
-              strcmp(thread.items[0].post.line1, "post 20") == 0,
+              strcmp(thread.items[0].post.text, "post 20") == 0,
           "the feed cap drops rows from the front");
     check(!platinum_thread_has_more(&thread), "no feed cursor ends the list");
 
@@ -721,7 +721,7 @@ static void test_named_contents(void)
                                      "at://did:plc:me/app.bsky.feed.generator/g",
                                      "Filtered") == WF_OK &&
               thread.count == 1 &&
-              strcmp(thread.items[0].post.line1, "fine") == 0,
+              strcmp(thread.items[0].post.text, "fine") == 0,
           "a muted-word match is left out of a native feed page");
     check(thread.status[0] == '\0', "a short feed page is not an error");
     feed_muted_prefs = NULL;
@@ -897,7 +897,7 @@ static void test_author_contents(void)
           "the actor, page size and no-replies filter are asked for");
     check(thread.native_feed == 2 && thread.count == 20 &&
               strcmp(thread.items[0].post.author, "A") == 0 &&
-              strcmp(thread.items[0].post.line1, "post 0") == 0 &&
+              strcmp(thread.items[0].post.text, "post 0") == 0 &&
               thread.items[0].depth == 0 &&
               strcmp(thread.heading, "Posts by this author") == 0,
           "author posts fill the list with no depths");
@@ -905,7 +905,7 @@ static void test_author_contents(void)
 
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 0 && thread.count == 40 &&
-              strcmp(thread.items[39].post.line1, "post 39") == 0,
+              strcmp(thread.items[39].post.text, "post 39") == 0,
           "the next author page is appended");
     check(last_param_count == 4 &&
               strcmp(last_param_names[2], "filter") == 0 &&
@@ -915,7 +915,7 @@ static void test_author_contents(void)
 
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 20 && thread.count == 40 &&
-              strcmp(thread.items[0].post.line1, "post 20") == 0,
+              strcmp(thread.items[0].post.text, "post 20") == 0,
           "the author cap drops rows from the front");
     check(!platinum_thread_has_more(&thread), "no author cursor ends the list");
 
@@ -1443,7 +1443,7 @@ static void test_search_native(void)
           "the query and page size are asked for");
     check(thread.native_feed == 3 && thread.count == 20 &&
               strcmp(thread.items[0].post.author, "A") == 0 &&
-              strcmp(thread.items[0].post.line1, "post 0") == 0 &&
+              strcmp(thread.items[0].post.text, "post 0") == 0 &&
               thread.items[0].depth == 0 &&
               strcmp(thread.path, "hello") == 0 &&
               strcmp(thread.heading, "Posts matching") == 0,
@@ -1452,7 +1452,7 @@ static void test_search_native(void)
 
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 0 && thread.count == 40 &&
-              strcmp(thread.items[39].post.line1, "post 39") == 0,
+              strcmp(thread.items[39].post.text, "post 39") == 0,
           "the next post search page is appended");
     check(last_param_count == 3 &&
               strcmp(last_param_names[2], "cursor") == 0 &&
@@ -1460,7 +1460,7 @@ static void test_search_native(void)
           "the post search cursor is sent with the next page");
     check(platinum_named_feed_more_native(&thread, client, &dropped) == WF_OK &&
               dropped == 20 && thread.count == 40 &&
-              strcmp(thread.items[0].post.line1, "post 20") == 0 &&
+              strcmp(thread.items[0].post.text, "post 20") == 0 &&
               !platinum_thread_has_more(&thread),
           "the post search cap drops rows from the front");
 
@@ -1482,7 +1482,7 @@ static void test_search_native(void)
     check(platinum_named_search_native(&thread, client, "filtered",
                                        "Filtered") == WF_OK &&
               thread.count == 1 &&
-              strcmp(thread.items[0].post.line1, "fine") == 0,
+              strcmp(thread.items[0].post.text, "fine") == 0,
           "a muted-word match is left out of native post search");
     feed_muted_prefs = NULL;
 
