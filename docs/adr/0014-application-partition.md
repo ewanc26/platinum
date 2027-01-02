@@ -32,25 +32,27 @@ Transport headers that Retro68 does not have (#41). What the real one should add
 
 | Part | Bytes | Basis |
 |---|---|---|
-| Response, worst case | 393,216 | Wolfram's transport doubles its buffer with `realloc`, so 128 KiB and 256 KiB can be held at once |
+| Response, worst case | 655,360 | a chunked response: Wolfram v0.57.0 keeps the raw 256 KiB buffer while `realloc` grows the decoded copy from 128 KiB to 256 KiB |
 | BearSSL code and data | 265,712 | all of macTLS's copy (commit 36596d3) compiled with Retro68 `-Os`; an upper bound |
 | Trust anchors | 61,304 | `ostls_b3_anchors.c`, compiled the same way |
 | macTLS and Wolfram transport code | 153,600 | an estimate; neither was compiled |
 | Connections and their state | 102,400 | an estimate; one BearSSL client, X.509 context and record buffer is 39,600 |
 
-With the measured 1,464,448 bytes that is 2,440,680 bytes, about 2,383 KiB.
+With the measured 1,464,448 bytes that is 2,702,824 bytes, about 2,640 KiB.
 
 ## Decision
 
-- PowerPC: minimum 2560 KiB, preferred 3072 KiB, in `macos9/resources/size.r`.
+- PowerPC: minimum 2816 KiB, preferred 3072 KiB, in `macos9/resources/size.r`.
   The template's flags are unchanged.
 - 68k keeps Retro68's 1 MB. It was not measured: there is no emulated 68k setup
   here, and it is not a network client (ADR 0010).
 
 ## Consequences
 
-- Mac OS 9 will not launch Platinum with less than 2560 KiB free, on top of
+- Mac OS 9 will not launch Platinum with less than 2816 KiB free, on top of
   whatever the Process Manager adds.
 - The allowance has to be measured again once the real transport links, and
   after anything that holds a larger buffer, such as post images.
+- CI reads `SIZE` from the built application (`tools/check-partition.py`), so the
+  1 MB default cannot come back unnoticed.
 - Nothing here is a result from Apple hardware.
