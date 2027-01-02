@@ -62,6 +62,18 @@ static void test_urls(void)
           "a bridge reference is not a URL");
     check(platinum_avatar_url(want, url, 10) == 0 && url[0] == '\0', "no truncation");
     check(platinum_avatar_url(NULL, url, sizeof(url)) == 0, "no avatar");
+    {
+        /* The longest link a row keeps grows by "_thumbnail" and "@jpeg". */
+        static const char stem[] = "https://cdn.bsky.app/img/avatar/plain/did:plc:a/";
+        char link[PLATINUM_MEDIA_REF_MAX];
+
+        memset(link, 'b', 300);
+        link[300] = '\0';
+        memcpy(link, stem, sizeof(stem) - 1);
+        check(platinum_avatar_url(link, url, sizeof(url)) == 1 &&
+                  strlen(url) == 315,
+              "a 300 character link still makes a URL");
+    }
 }
 
 static void test_load(void)

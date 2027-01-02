@@ -12,7 +12,7 @@ extern "C" {
 
 /* A 128 px JPEG avatar from the CDN is about 6 KB. */
 #define PLATINUM_AVATAR_MAX_BYTES 65536L
-#define PLATINUM_AVATAR_URL_MAX 256
+#define PLATINUM_AVATAR_URL_MAX 320
 
 /*
  * The URL to fetch for an avatar, from the `author.avatar` of an AppView post:

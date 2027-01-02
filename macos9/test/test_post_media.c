@@ -81,6 +81,32 @@ int main(void)
     parse(body, &m);
     check(m.image_count == 0, "an oversize reference is dropped");
 
+    /* The bridges serve references of up to 300 characters: one that long is
+     * kept whole, one longer is refused, for an avatar and for a picture. */
+    {
+        char ref[302];
+        int length;
+
+        for (length = 300; length <= 301; ++length) {
+            memset(ref, 'x', (size_t)length);
+            ref[length] = '\0';
+            sprintf(body,
+                    "{\"author\":{\"did\":\"d\",\"avatar\":\"%s\"},"
+                    "\"images\":[{\"ref\":\"%s\",\"alt\":\"a\"}]}",
+                    ref, ref);
+            parse(body, &m);
+            if (length == 300) {
+                check(strcmp(m.avatar, ref) == 0,
+                      "a 300 character avatar reference is kept");
+                check(m.image_count == 1 && strcmp(m.images[0].ref, ref) == 0,
+                      "a 300 character image reference is kept");
+            } else {
+                check(m.avatar[0] == '\0' && m.image_count == 0,
+                      "a 301 character reference is refused whole");
+            }
+        }
+    }
+
     /* Alt text is clipped to the buffer, and converted to MacRoman. */
     strcpy(body, "{\"author\":{\"did\":\"d\"},\"images\":[{\"ref\":\"r\",\"alt\":\"caf\\u00e9 ");
     for (i = 0; i < 400; ++i)
