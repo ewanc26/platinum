@@ -156,6 +156,8 @@ static int window_open_is(WindowPtr candidate, WindowPtr owned)
 static void focus_main(platinum_application *app)
 {
     SelectWindow(app->window);
+    /* The current port may be the window just disposed. */
+    SetPort((GrafPtr)app->window);
     platinum_application_invalidate(app);
 }
 
@@ -349,9 +351,9 @@ static void handle_main_action(platinum_application *app, int action)
         platinum_application_show_thread(app);
     } else if (action == PLATINUM_UI_ACTION_AUTHOR) {
         platinum_application_show_author(app);
-    } else if (action == PLATINUM_UI_ACTION_FOLLOW) {
-        platinum_application_follow(app);
     }
+    /* Follow is left to the menu: it acts on whoever the Profile window shows,
+     * which from the main window need not be the selected post's author. */
 }
 
 static int
@@ -557,7 +559,10 @@ handle_main_key(platinum_application *app, EventRecord *event)
     int action = platinum_ui_handle_key(&app->layout, &app->ui, &app->session,
                                         &app->timeline, event);
 
-    handle_main_action(app, action);
+    /* A held key repeats the movement, never the action: a repeat would undo a
+     * like it had just made, or fetch page after page. */
+    if (event->what == keyDown)
+        handle_main_action(app, action);
     platinum_application_invalidate(app);
 }
 
@@ -585,6 +590,7 @@ void platinum_application_handle_event(platinum_application *app,
                     close_owned_window(app, window);
             } else if (part == inDrag) {
                 DragWindow(window, event->where, NULL);
+                SetPort((GrafPtr)window);
                 InvalRect(&window->portRect);
             } else if (part == inContent && window != NULL &&
                        window != FrontWindow()) {
