@@ -56,6 +56,28 @@ main(void)
     CHECK(strstr(json, "blocking") == NULL);
 
     /* Absent viewer URIs mean false, not omitted, for another account. */
+    /* The avatar is served by reference: the AppView's suffix-less CDN URL
+     * becomes the thumbnail reference /v1/image takes, as api.ts does. */
+    {
+        char link[] = "https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafyav";
+        char foreign[] = "https://evil.example/img/avatar/plain/did:plc:abc/bafyav";
+        char banner[] = "https://cdn.bsky.app/img/banner/plain/did:plc:abc/bafyb";
+        src.avatar = link;
+        CHECK(platinum_profile_from_wolfram(&src, 0, &out) == 0);
+        platinum_profile_json(&out, json, sizeof json);
+        CHECK(strstr(json, "\"avatar\":\"avatar_thumbnail/plain/did:plc:abc/bafyav@jpeg\"") != NULL);
+        /* A link the bridge would not serve is left out, not passed through. */
+        src.avatar = foreign;
+        CHECK(platinum_profile_from_wolfram(&src, 0, &out) == 0);
+        CHECK(!out.has_avatar);
+        src.avatar = banner;
+        CHECK(platinum_profile_from_wolfram(&src, 0, &out) == 0);
+        CHECK(!out.has_avatar);
+        src.avatar = NULL;
+        CHECK(platinum_profile_from_wolfram(&src, 0, &out) == 0);
+        CHECK(!out.has_avatar);
+    }
+
     src.following = NULL;
     src.blocking = NULL;
     src.muted = false;

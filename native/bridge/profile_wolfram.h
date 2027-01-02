@@ -6,9 +6,9 @@
  * -std=c2x, not with the strict C89 flags the rest of native/bridge uses.
  *
  * Fields the route has but Wolfram's struct lacks are left out, not invented:
- * banner, followedBy and avatar (the bridge's avatar is a served reference, not
- * the CDN URL Wolfram gives). The description is clipped to 511 code points,
- * as the TypeScript does.
+ * banner and followedBy. The avatar is Wolfram's CDN URL turned into the
+ * reference /v1/image serves (image_route.h), never the URL itself. The
+ * description is clipped to 511 code points, as the TypeScript does.
  */
 #ifndef PLATINUM_NATIVE_PROFILE_WOLFRAM_H
 #define PLATINUM_NATIVE_PROFILE_WOLFRAM_H

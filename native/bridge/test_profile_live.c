@@ -39,7 +39,8 @@ static int checks = 0;
 
 #define PROFILE_JSON \
     "{\"did\":\"did:plc:bob\",\"handle\":\"bob.test\",\"displayName\":\"Bob\"," \
-    "\"description\":\"Gardener\",\"followersCount\":3,\"followsCount\":4,\"postsCount\":5," \
+    "\"description\":\"Gardener\"," \
+    "\"avatar\":\"https://cdn.bsky.app/img/avatar/plain/did:plc:bob/bafyav\",\"followersCount\":3,\"followsCount\":4,\"postsCount\":5," \
     "\"viewer\":{\"following\":\"at://did:plc:me/app.bsky.graph.follow/3k\",\"muted\":false}}"
 
 int
@@ -72,6 +73,7 @@ main(void)
     CHECK(strstr(body, "\"followersCount\":3") != NULL);
     CHECK(strstr(body, "\"following\":true") != NULL);
     CHECK(strstr(body, "\"followedBy\"") == NULL);
+    CHECK(strstr(body, "\"avatar\":\"avatar_thumbnail/plain/did:plc:bob/bafyav@jpeg\"") != NULL);
 
     /* Your own profile, with no actor parameter: the DID comes from the agent, and
      * the viewer fields are left out. */

@@ -31,8 +31,8 @@ $(TESTS): %: %.c $(PARTS_OBJ)
 # C89 parts.
 C2X_CFLAGS = -std=c2x -pedantic -Wall -Wextra -Werror -Wshadow -I$(WOLFRAM_ROOT)/include -I$(CJSON_INCLUDE)
 
-test_profile_wolfram: test_profile_wolfram.c profile_wolfram.c profile.c
-	$(CC) $(C2X_CFLAGS) -I. test_profile_wolfram.c profile_wolfram.c profile.c -o $@
+test_profile_wolfram: test_profile_wolfram.c profile_wolfram.c profile.c image_route.c ../plim/plim.c
+	$(CC) $(C2X_CFLAGS) -I. test_profile_wolfram.c profile_wolfram.c profile.c image_route.c ../plim/plim.c -o $@
 
 test: $(TESTS) test_profile_wolfram
 	@for t in $(TESTS) test_profile_wolfram; do ./$$t || exit 1; done
@@ -52,8 +52,8 @@ LIVE_LIBS = -L$(WOLFRAM_HOST_BUILD) -L$(CJSON_PREFIX)/lib -lwolfram -lcjson -lmi
 mock_pds.o:
 	$(CC) -std=c2x -I$(WOLFRAM_ROOT)/include -I$(WOLFRAM_ROOT)/test -I$(CJSON_INCLUDE) -I$(MHD_INCLUDE) -c $(WOLFRAM_ROOT)/test/mock_pds.c -o $@
 
-test_profile_live: test_profile_live.c profile_live.c profile_route.c profile_wolfram.c profile.c validate.c mock_pds.o
-	$(CC) $(LIVE_CFLAGS) test_profile_live.c profile_live.c profile_route.c profile_wolfram.c profile.c validate.c mock_pds.o $(LIVE_LIBS) -o $@
+test_profile_live: test_profile_live.c profile_live.c profile_route.c profile_wolfram.c profile.c validate.c image_route.c ../plim/plim.c mock_pds.o
+	$(CC) $(LIVE_CFLAGS) test_profile_live.c profile_live.c profile_route.c profile_wolfram.c profile.c validate.c image_route.c ../plim/plim.c mock_pds.o $(LIVE_LIBS) -o $@
 
 test_publish_live: test_publish_live.c publish_live.c post_routes.c profile.c validate.c mock_pds.o
 	$(CC) $(LIVE_CFLAGS) test_publish_live.c publish_live.c post_routes.c profile.c validate.c mock_pds.o $(LIVE_LIBS) -o $@
