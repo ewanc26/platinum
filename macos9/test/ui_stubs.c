@@ -83,6 +83,13 @@ void EraseRect(const Rect *r)
     (void)r;
 }
 
+void FrameRoundRect(const Rect *r, short ovalWidth, short ovalHeight)
+{
+    (void)r;
+    (void)ovalWidth;
+    (void)ovalHeight;
+}
+
 void PaintRect(const Rect *r)
 {
     (void)r;

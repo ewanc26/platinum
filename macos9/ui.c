@@ -48,7 +48,7 @@ static void platinum_ui_button(const Rect *bounds, StringPtr title)
     long text_width;
     short baseline;
 
-    FrameRect(bounds);
+    FrameRoundRect(bounds, 10, 10);
     text_width = StringWidth(title);
     baseline = bounds->top + 14;
     MoveTo(bounds->left + (short)((bounds->right - bounds->left - text_width) / 2),

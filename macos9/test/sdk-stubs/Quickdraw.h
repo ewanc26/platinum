@@ -26,6 +26,7 @@ Boolean EqualRect(const Rect *a, const Rect *b);
 Boolean PtInRect(Point pt, const Rect *r);
 
 void FrameRect(const Rect *r);
+void FrameRoundRect(const Rect *r, short ovalWidth, short ovalHeight);
 void EraseRect(const Rect *r);
 short FindWindow(Point pt, WindowPtr *window);
 void FillRect(const Rect *r, Pattern *pat);
