@@ -22,7 +22,7 @@ pull request.
 
 ### Fixed
 
-- The Conversations window can show older conversations: an Older button above the list, when there are more. Command-R goes back to the newest. (PRNUM)
+- The Conversations window can show older conversations: an Older button above the list, when there are more. Command-R goes back to the newest. ([#262](https://github.com/ewanc26/platinum/pull/262))
 - Refreshing or changing a window behind another one now repaints that window, not whichever was drawn last. ([#260](https://github.com/ewanc26/platinum/pull/260))
 - Delete My Post now asks again if the selection has moved. The second choice used to delete whichever post was then selected. ([#261](https://github.com/ewanc26/platinum/pull/261))
 - Cut, Copy, Paste and Select All now work in the text fields, through the clipboard other applications use. The password field is left out. ([#258](https://github.com/ewanc26/platinum/pull/258))
