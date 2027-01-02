@@ -104,6 +104,59 @@ sent_has(wf_mock_pds *pds, const char *needle)
     return sent != NULL && strstr(sent, needle) != NULL;
 }
 
+#define ROOT_URI "at://did:plc:carol/app.bsky.feed.post/3kroot"
+/* A post whose record is the given JSON. */
+#define THREAD_POST_JSON(record)                                                         \
+    "{\"posts\":[{\"uri\":\"" POST_URI "\",\"cid\":\"bafypost\",\"author\":" AUTHOR_JSON \
+    ",\"record\":" record "}]}"
+
+static void
+test_thread_mute(wf_mock_pds *pds, wf_agent *agent)
+{
+    char body[1200];
+    int st;
+    size_t i;
+    static const char *const bad[] = {
+        THREAD_POST_JSON("{\"reply\":{\"root\":{\"uri\":\"at://nope\"}}}"),
+        THREAD_POST_JSON("{\"reply\":{\"root\":{\"uri\":7}}}"),
+        THREAD_POST_JSON("{\"reply\":{\"root\":{\"uri\":null}}}"),
+        "{\"posts\":[]}"
+    };
+
+    /* A reply mutes the root its record names, with or without a root cid. */
+    wf_mock_pds_register(pds, "app.bsky.feed.getPosts", THREAD_POST_JSON(
+        "{\"text\":\"re\",\"reply\":{\"root\":{\"uri\":\"" ROOT_URI "\"}}}"));
+    st = platinum_route_thread_mute(agent, platinum_thread_mute_live, POST_URI, 1, 1,
+                                    body, sizeof body);
+    CHECK(st == 200);
+    CHECK(strcmp(body, "{\"uri\":\"" POST_URI "\",\"root\":\"" ROOT_URI "\",\"on\":true}") == 0);
+    CHECK(nsid_is(pds, "app.bsky.graph.muteThread"));
+    CHECK(sent_has(pds, "\"root\":\"" ROOT_URI "\""));
+
+    st = platinum_route_thread_mute(agent, platinum_thread_mute_live, POST_URI, 1, 0,
+                                    body, sizeof body);
+    CHECK(st == 200);
+    CHECK(nsid_is(pds, "app.bsky.graph.unmuteThread"));
+    CHECK(sent_has(pds, "\"root\":\"" ROOT_URI "\""));
+
+    /* A top-level post is its own root. */
+    wf_mock_pds_register(pds, "app.bsky.feed.getPosts", THREAD_POST_JSON("{\"text\":\"hi\"}"));
+    st = platinum_route_thread_mute(agent, platinum_thread_mute_live, POST_URI, 1, 1,
+                                    body, sizeof body);
+    CHECK(st == 200);
+    CHECK(nsid_is(pds, "app.bsky.graph.muteThread"));
+    CHECK(sent_has(pds, "\"root\":\"" POST_URI "\""));
+
+    /* An unusable root, or no post at all: 404, and nothing after the read. */
+    for (i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        wf_mock_pds_register(pds, "app.bsky.feed.getPosts", bad[i]);
+        st = platinum_route_thread_mute(agent, platinum_thread_mute_live, POST_URI, 1, 1,
+                                        body, sizeof body);
+        CHECK(st == 404);
+        CHECK(nsid_is(pds, "app.bsky.feed.getPosts"));
+    }
+}
+
 static void
 test_toggle(wf_mock_pds *pds, wf_agent *agent)
 {
@@ -388,6 +441,9 @@ main(void)
 
     test_toggle(pds, agent);
     test_subject(pds, agent);
+    wf_mock_pds_register(pds, "app.bsky.graph.muteThread", "{}");
+    wf_mock_pds_register(pds, "app.bsky.graph.unmuteThread", "{}");
+    test_thread_mute(pds, agent);
     test_delete(pds, agent);
     test_collections(pds, agent);
 

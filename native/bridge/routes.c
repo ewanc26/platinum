@@ -33,6 +33,7 @@ static const platinum_route_entry route_table[] = {
     { "GET",  "/v1/author-feed",            PLATINUM_ROUTE_AUTHOR_FEED,            1, "author-feed" },
     { "POST", "/v1/follow",                 PLATINUM_ROUTE_FOLLOW,                 1, "follow" },
     { "POST", "/v1/mute",                   PLATINUM_ROUTE_MUTE,                   1, "mute" },
+    { "POST", "/v1/thread/mute",            PLATINUM_ROUTE_THREAD_MUTE,            1, "thread-mute" },
     { "POST", "/v1/block",                  PLATINUM_ROUTE_BLOCK,                  1, "block" },
     { "GET",  "/v1/post/likes",             PLATINUM_ROUTE_POST_LIKES,             1, "post-likes" },
     { "GET",  "/v1/post/reposts",           PLATINUM_ROUTE_POST_REPOSTS,           1, "post-reposts" },

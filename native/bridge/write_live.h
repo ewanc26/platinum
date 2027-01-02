@@ -22,6 +22,11 @@ platinum_write_result platinum_toggle_live(void *ctx, int kind, const char *uri,
  * maps it. */
 platinum_write_result platinum_subject_live(void *ctx, int kind, const char *did, int on);
 
+/* platinum_thread_mute_fn for /v1/thread/mute. ctx is a wf_agent *. The root is the
+ * one the post's own record names, or the post itself when it names none. */
+platinum_write_result platinum_thread_mute_live(void *ctx, const char *uri, int on,
+                                                char *root, size_t root_cap);
+
 /* platinum_delete_fn for /v1/post/delete. ctx is a wf_agent *. A post in another
  * repository is NOT_YOURS and nothing is sent. */
 platinum_content_result platinum_delete_live(void *ctx, const char *uri);

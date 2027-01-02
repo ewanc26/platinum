@@ -26,6 +26,19 @@ typedef platinum_write_result (*platinum_toggle_fn)(void *ctx, int kind, const c
 /* Follow (kind 0), mute (1) or block (2). */
 typedef platinum_write_result (*platinum_subject_fn)(void *ctx, int kind, const char *did, int on);
 
+/* Longest post URI the bridge accepts, with its terminator. */
+#define PLATINUM_THREAD_URI_CAP 513
+
+/* Mute (on) or unmute the thread holding uri. On OK, root (root_cap bytes) is the
+ * URI of the thread's root. NOT_FOUND when the post, or the root it names, cannot
+ * be used, and nothing is sent then. */
+typedef platinum_write_result (*platinum_thread_mute_fn)(void *ctx, const char *uri, int on,
+                                                         char *root, size_t root_cap);
+
+/* POST /v1/thread/mute. uri is NULL when absent. */
+int platinum_route_thread_mute(void *ctx, platinum_thread_mute_fn fn, const char *uri,
+                               int on_valid, int on, char *body, size_t cap);
+
 /* POST /v1/like (kind 0) and /v1/repost (kind 1). on_valid is 0 when "on" was not a
  * boolean. Returns the HTTP status and writes the body. */
 int platinum_route_toggle(void *ctx, platinum_toggle_fn fn, int kind, const char *uri,

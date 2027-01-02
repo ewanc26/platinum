@@ -86,3 +86,35 @@ platinum_route_subject(void *ctx, platinum_subject_fn fn, int kind, const char *
     sprintf(body, "{\"did\":\"%s\",\"on\":%s}", did, on ? "true" : "false");
     return 200;
 }
+
+int
+platinum_route_thread_mute(void *ctx, platinum_thread_mute_fn fn, const char *uri,
+                           int on_valid, int on, char *body, size_t cap)
+{
+    char root[PLATINUM_THREAD_URI_CAP];
+    platinum_write_result r;
+
+    if (body == NULL || cap == 0 || fn == NULL) return 500;
+    body[0] = '\0';
+
+    /* The cid is a placeholder: this route takes a URI alone, as server.ts does. */
+    if (!on_valid || platinum_valid_post_ref(uri, "x") != 0) {
+        return write_error(body, cap, 400, "invalid_post_ref", "A post uri and a boolean \"on\" are required.");
+    }
+
+    root[0] = '\0';
+    r = fn(ctx, uri, on, root, sizeof root);
+    if (r == PLATINUM_WRITE_NOT_FOUND) {
+        return write_error(body, cap, 404, "post_not_found", "The post no longer exists.");
+    }
+    if (r != PLATINUM_WRITE_OK) {
+        return write_error(body, cap, 500, "bridge_error", "The backend could not complete the request.");
+    }
+
+    /* Both URIs have passed platinum_valid_post_ref, so neither needs escaping. */
+    if (strlen(uri) + strlen(root) + 40 >= cap) {
+        return write_error(body, cap, 500, "bridge_error", "The backend could not complete the request.");
+    }
+    sprintf(body, "{\"uri\":\"%s\",\"root\":\"%s\",\"on\":%s}", uri, root, on ? "true" : "false");
+    return 200;
+}

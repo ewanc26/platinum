@@ -14,8 +14,8 @@ int main(void)
     int needs = -1;
     char tok[64];
 
-    /* Every route in server.ts is present: 36 entries (muted-words has GET and POST). */
-    CHECK(platinum_route_count() == 36);
+    /* Every route in server.ts is present: 37 entries (muted-words has GET and POST). */
+    CHECK(platinum_route_count() == 37);
 
     /* Public routes do not need a token. */
     CHECK(platinum_route_match("GET", "/health", &id, &needs) == PLATINUM_ROUTE_FOUND);
