@@ -360,15 +360,9 @@ void platinum_application_handle_menu(platinum_application *app,
         } else if (item == 3) {
             platinum_application_open_apppw(app);
         } else if (item == 4) {
-            if (app->apppw.window != NULL)
-                platinum_apppw_close(&app->apppw);
-            else if (app->pairing.window != NULL)
-                platinum_pairing_close(&app->pairing);
-            else if (app->preferences.window != NULL)
-                platinum_preferences_close(&app->preferences);
-            else if (app->compose.window != NULL)
-                platinum_application_close_compose(app, 0);
-            else
+            /* Close acts on the front window; closing the main window quits,
+             * as its close box does. */
+            if (!platinum_application_close_window(app, FrontWindow()))
                 app->running = 0;
         } else if (item == 5) {
             app->running = 0;

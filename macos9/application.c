@@ -340,8 +340,9 @@ static void handle_main_action(platinum_application *app, int action)
     }
 }
 
-static int
-close_owned_window(platinum_application *app, WindowPtr window)
+int
+platinum_application_close_window(platinum_application *app,
+                                  WindowPtr window)
 {
     if (window_open_is(window, app->profile.window)) {
         platinum_profile_close(&app->profile);
@@ -584,7 +585,7 @@ void platinum_application_handle_event(platinum_application *app,
                 if (window == app->window)
                     app->running = 0;
                 else
-                    close_owned_window(app, window);
+                    platinum_application_close_window(app, window);
             } else if (part == inDrag) {
                 DragWindow(window, event->where, NULL);
                 InvalRect(&window->portRect);
