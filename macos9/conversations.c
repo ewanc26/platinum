@@ -393,6 +393,8 @@ void platinum_conversations_draw(platinum_conversations *conversations)
                            conversations->window->portRect.bottom - 60);
 
     field_bounds = composer_rect(conversations);
+    if (conversations->composer != NULL)
+        TEUpdate(&field_bounds, conversations->composer);
     FrameRect(&field_bounds);
 
     button = close_rect(conversations);
@@ -622,7 +624,8 @@ int platinum_conversations_handle_event(
                 HiliteWindow(conversations->window,
                              (event->modifiers & activeFlag) != 0);
                 if (conversations->composer != NULL) {
-                    if ((event->modifiers & activeFlag) != 0)
+                    if ((event->modifiers & activeFlag) != 0 &&
+                        conversations->composer_focused)
                         TEActivate(conversations->composer);
                     else
                         TEDeactivate(conversations->composer);

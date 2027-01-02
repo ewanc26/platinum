@@ -481,6 +481,8 @@ forward_secondary_event(platinum_application *app, WindowPtr window,
         platinum_thread_handle_event(&app->thread, event);
     else if (window_open_is(window, app->notifications.window))
         platinum_notifications_handle_event(&app->notifications, event);
+    else if (window_open_is(window, app->conversations.window))
+        platinum_conversations_handle_event(&app->conversations, event);
     else if (window_open_is(window, app->profile.window))
         platinum_profile_handle_event(&app->profile, event);
     else if (window_open_is(window, app->compose.window))
