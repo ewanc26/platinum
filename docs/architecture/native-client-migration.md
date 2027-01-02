@@ -71,9 +71,9 @@ goes through the bridge.
 | `POST /v1/post/delete` | `com.atproto.repo.deleteRecord` | `atproto_feed.c` + `application_post.c` | `test_timeline` | native end to end (bridge fallback); only a post in the signed-in repo is sent, and the same two-step confirmation remains |
 | `GET /v1/muted-words` | `app.bsky.actor.getPreferences` | `atproto_prefs.c` + `muted_words.c` (matcher) + `timeline_native.c` filter + `words_native.c` screen | `test_atproto_prefs`, `test_muted_words`, `test_timeline`, `test_people` | native end to end: the timeline filters content and tag facets (best-effort; prefs failure shows unfiltered) and the muted-words screen reads and writes through the session first (bridge fallback) |
 | `POST /v1/muted-words` | `app.bsky.actor.putPreferences` | `atproto_prefs.c` + `words_native.c` | `test_atproto_prefs`, `test_people` | native read-modify-write of `mutedWordsPref`, content-only default, exact-value removal |
-| `GET /v1/conversations` | `chat.bsky.convo.listConvos` via `atproto-proxy: did:web:api.bsky.chat#bsky_chat` | `conversations_feed.c` | `test_conversations` (to rewrite) | pending |
-| `GET /v1/conversation` | `chat.bsky.convo.getMessages` | `conversations_feed.c` | `test_conversations` | pending |
-| `POST /v1/conversation/message` | `chat.bsky.convo.sendMessage` | `conversations_feed.c` | `test_conversations` | pending |
+| `GET /v1/conversations` | `chat.bsky.convo.listConvos` via `atproto-proxy: did:web:api.bsky.chat#bsky_chat` | `conversations_feed.c` + `atproto_feed.c` | `test_conversations` | native end to end (bridge fallback when nobody is signed in); 20-row pages and cursor paging |
+| `GET /v1/conversation` | `chat.bsky.convo.getMessages`, senders named from `relatedProfiles` | `conversations_feed.c` + `atproto_feed.c` | `test_conversations` | native end to end (bridge fallback when nobody is signed in); 20-message pages, 30 kept |
+| `POST /v1/conversation/message` | `chat.bsky.convo.sendMessage` | `conversations_feed.c` + `atproto_feed.c` | `test_conversations` | native end to end (bridge fallback when nobody is signed in); a failed send is never retried on the bridge |
 | `GET /v1/image` (PLIM rendering) | none: fetch the CDN image and decode it on the Mac | `image_qt.c`, `avatar_load.c` | `test_image_qt`, `test_avatar_load` | timeline avatars native through QuickTime, unrun on a Mac; post images pending (ADR 0013) |
 | `GET /health`, `/client-metadata.json`, `/login` | none: diagnostics use the session, OAuth metadata goes with phase 2 | `diag.c` | `test_diag` | diagnostics done (describeServer through the session, bridge `/health` only while a bridge is paired); OAuth metadata and `/login` pending with phase 2 |
 
@@ -108,7 +108,7 @@ today, and what a reader sees when a session is missing. `screen_state.c`
 | Search (accounts and posts) | `people_feed.c`, `named_native.c` + `atproto_feed.c` | native end to end (bridge fallback); account results fill People, post results fill the posts list, both with 20-row pages, 40-row cap and cursor paging |
 | Saved feeds and lists | `named_native.c` + `atproto_prefs.c` + `atproto_feed.c` | native list and contents (bridge fallback); opening a feed or a list's members reads the AppView directly |
 | Compose, reply, quote | `atproto_post.c` + `application_post.c` | native end to end (bridge fallback), including reply gates; multi-post threads are #98 |
-| Conversations | bridge | pending |
+| Conversations | `conversations_feed.c` + `atproto_feed.c` | native end to end (bridge fallback); needs an app password that allows direct messages, and has run only against the test transport |
 | Connection Status | bridge | pending |
 | Muted words | `words_native.c` + `atproto_prefs.c` | native end to end (bridge fallback) |
 
@@ -172,9 +172,8 @@ lookup is deliberately not used (ADR 0003).
    `timeline_native.c`. The bridge is no longer needed for either, but it is
    still configured and used by the screens below.
 3. **Screens.** Notifications, profile, thread and search are native; saved
-   feeds and lists now read natively too. Compose and conversations still call
-   the bridge, each with its existing test rewritten against recorded AppView
-   fixtures.
+   feeds and lists, compose and conversations now run natively too, each host
+   tested against synthetic responses.
 4. **Images and moderation.** Native image decode/draw and a native muted-word
    matcher. These are the two largest non-XRPC gaps.
 5. **OAuth.** Only after ADR 0005 is revised with an entropy decision. No DPoP

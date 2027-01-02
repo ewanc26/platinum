@@ -23,6 +23,17 @@ const char *fake_body;/* response body to hand back */
 size_t fake_body_len; /* see wolfram_stub.h */
 int fake_call_count;
 fake_script_fn fake_script;
+char current_proxy[128];
+
+wf_status wf_xrpc_client_set_proxy(wf_xrpc_client *client,
+                                   const char *proxy_did)
+{
+    (void)client;
+    current_proxy[0] = '\0';
+    if (proxy_did != NULL)
+        strncpy(current_proxy, proxy_did, sizeof(current_proxy) - 1);
+    return WF_OK;
+}
 
 static void run_script(int method, const char *url, const char *body)
 {

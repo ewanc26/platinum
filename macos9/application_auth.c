@@ -4,6 +4,13 @@
 
 #include "application_internal.h"
 
+/* Private messages must not outlive the account that could read them. */
+static void forget_conversations(platinum_application *app)
+{
+    platinum_conversations_close_window(&app->conversations);
+    platinum_conversations_init(&app->conversations);
+}
+
 void platinum_application_open_preferences(
     platinum_application *app)
 {
@@ -28,6 +35,7 @@ void platinum_application_sign_out(
     platinum_thread_close(&app->thread);
     platinum_people_close(&app->people);
     platinum_search_close(&app->search);
+    forget_conversations(app);
     platinum_apppw_close(&app->apppw);
     platinum_timeline_init(&app->timeline);
     app->ui.selected_post = 0;
@@ -73,6 +81,7 @@ void platinum_application_recover_auth(platinum_application *app,
     platinum_thread_close(&app->thread);
     platinum_people_close(&app->people);
     platinum_search_close(&app->search);
+    forget_conversations(app);
     platinum_timeline_init(&app->timeline);
     app->ui.selected_post = 0;
     app->ui.scroll_row = 0;
@@ -209,6 +218,7 @@ void platinum_application_attempt_apppw(platinum_application *app)
     platinum_thread_close(&app->thread);
     platinum_people_close(&app->people);
     platinum_search_close(&app->search);
+    forget_conversations(app);
     platinum_pairing_close(&app->pairing);
     platinum_timeline_init(&app->timeline);
     if (account != NULL) {
@@ -268,6 +278,7 @@ void platinum_application_attempt_pair(
     platinum_thread_close(&app->thread);
     platinum_people_close(&app->people);
     platinum_search_close(&app->search);
+    forget_conversations(app);
     platinum_timeline_init(&app->timeline);
     platinum_pairing_close(&app->pairing);
     SelectWindow(app->window);

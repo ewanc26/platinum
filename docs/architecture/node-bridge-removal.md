@@ -61,7 +61,7 @@ sources. No entry is impossible in C.
 | `atproto/errors.ts` | handled per route | `atproto_client.c` | none |
 | `http/json.ts` | `server_http.c`, `server.c` | not applicable | none |
 | `http/errors.ts` | handled per route | not applicable | none |
-| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | `atproto_*.c`, `*_native.c`; conversations only through the bridge | profile fields, below |
+| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | `atproto_*.c`, `*_native.c`, `conversations_feed.c` | profile fields, below |
 | `domain/types.ts` | C structs | C structs | none |
 | `domain/display.ts` | `timeline_wolfram.c` over `post_display.h` | `post_media.c` reads only the bridge's `images` and `card`; native pages parse no embeds | Mac work: portable, `json_min` or a C89 build of Wolfram's model |
 | `domain/muted.ts` | `muted_live.c` | `muted_words.c` | C bridge ignores "exclude following" |
@@ -81,8 +81,7 @@ The native updater for the Mac application is a separate item (#48).
 The native screens keep a bridge fallback, so the Mac sources still name every
 data route: profile, timeline, thread and thread mute, notifications and seen,
 like, repost, follow, mute, block, post and delete, the people, search, feed and
-list reads, muted words, and the three conversation routes, which have no native
-path at all. They also call `/health`, `/v1/pair` and `/v1/revoke`. Wrappers for
+list reads, muted words, and the three conversation routes. They also call `/health`, `/v1/pair` and `/v1/revoke`. Wrappers for
 `/v1/image` and `/v1/login/app-password` exist in `bridge_client.c`, but no
 window reaches them.
 
