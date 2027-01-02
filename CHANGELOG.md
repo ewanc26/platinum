@@ -19,7 +19,7 @@ pull request.
 
 ### Fixed
 
-- Muting and unmuting from the Profile window now call `app.bsky.graph.muteActor` and `unmuteActor`, the methods the lexicon defines. The `app.bsky.actor.mute` and `unmute` names the Mac used do not exist.
+- Muting and unmuting from the Profile window now call `app.bsky.graph.muteActor` and `unmuteActor`, the methods the lexicon defines. The `app.bsky.actor.mute` and `unmute` names the Mac used do not exist. ([#226](https://github.com/ewanc26/platinum/pull/226))
 - The native bridge now likes, reposts, follows, mutes, blocks, deletes posts and opens a saved feed or list through Wolfram instead of answering `500 bridge_error`. Each write reads the viewer state first and is a no-op when the state already matches, as the Node bridge does. Mock-PDS tests cover every route and run in CI. ([#196](https://github.com/ewanc26/platinum/issues/196))
 
 ### Security
