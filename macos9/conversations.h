@@ -190,6 +190,9 @@ long platinum_conversations_composer_text(const platinum_conversations *conversa
                                           long capacity);
 void platinum_conversations_clear_composer(platinum_conversations *conversations);
 /* Set the status line and redraw it. */
+/* 1 when the message field is showing and has the keyboard. */
+int platinum_conversations_composer_has_keys(
+    const platinum_conversations *conversations);
 void platinum_conversations_set_status(platinum_conversations *conversations,
                                        const char *status);
 

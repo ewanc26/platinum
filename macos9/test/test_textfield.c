@@ -120,6 +120,7 @@ void TEInsert(const void *text, long length, TEHandle hTE)
 /* The desk scrap and the one handle a paste allocates. */
 static char scrap[2048];
 static long scrap_length;
+static int scrap_full;
 static char held[2048];
 static char *held_ptr = held;
 static int handles_out;
@@ -131,6 +132,8 @@ long ZeroScrap(void) { scrap_length = 0; return 0; }
 long PutScrap(long length, ResType theType, const void *source)
 {
     (void)theType;
+    if (scrap_full)
+        return -100; /* noScrapErr */
     memcpy(scrap, source, (size_t)length);
     scrap_length = length;
     return 0;
@@ -205,8 +208,17 @@ static void test_edit(TEHandle f)
           "line ends become Return and other controls spaces");
     check(handles_out == 0, "every paste handle is disposed");
 
+    platinum_textfield_set(f, "keep");
+    TESetSelect(0, 4, f);
+    scrap_full = 1;
+    check(platinum_textfield_cut(f) == 0 && holds(f, "keep"),
+          "cut keeps the text when the scrap cannot take it");
+    scrap_full = 0;
+
+    TESetSelect(2, 2, f);
     platinum_textfield_select_all(f);
-    check((*f)->selStart == 0, "select all starts at the beginning");
+    check((*f)->selStart == 0 && (*f)->selEnd >= (*f)->teLength,
+          "select all covers the whole text");
 }
 
 static EventRecord key_event(int ch, unsigned long modifiers)

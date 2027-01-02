@@ -246,9 +246,13 @@ int platinum_search_handle_event(platinum_search *search, EventRecord *event)
                 return PLATINUM_SEARCH_CANCEL;
             if (PtInRect(where, &go))
                 return PLATINUM_SEARCH_RUN;
-            if (PtInRect(where, &(*search->field)->viewRect))
+            if (PtInRect(where, &(*search->field)->viewRect)) {
+                /* The click takes the keyboard back from a button. */
+                search->focus = 0;
+                TEActivate(search->field);
                 TEClick(where, (event->modifiers & shiftKey) != 0,
                         search->field);
+            }
             return PLATINUM_SEARCH_NONE;
 
         case keyDown:

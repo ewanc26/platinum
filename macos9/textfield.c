@@ -155,34 +155,37 @@ int platinum_textfield_insert(TEHandle field, const char *text, long length,
     return 1;
 }
 
-void platinum_textfield_copy_selection(TEHandle field)
+int platinum_textfield_copy_selection(TEHandle field)
 {
     CharsHandle text;
     SignedByte state;
     long start;
     long length;
+    int copied;
 
     if (field == NULL)
-        return;
+        return 0;
     start = (long)(*field)->selStart;
     length = (long)(*field)->selEnd - start;
     text = TEGetText(field);
     if (length <= 0 || text == NULL)
-        return;
+        return 0;
 
     state = HGetState((Handle)text);
     HLock((Handle)text);
-    ZeroScrap();
-    PutScrap(length, PLATINUM_SCRAP_TEXT, (Ptr)(*text) + start);
+    copied = ZeroScrap() == 0 &&
+             PutScrap(length, PLATINUM_SCRAP_TEXT, (Ptr)(*text) + start) == 0;
     HSetState((Handle)text, state);
+    return copied;
 }
 
-void platinum_textfield_cut(TEHandle field)
+int platinum_textfield_cut(TEHandle field)
 {
-    if (field == NULL || (*field)->selEnd <= (*field)->selStart)
-        return;
-    platinum_textfield_copy_selection(field);
+    /* Delete only what is safely on the scrap: there is no Undo. */
+    if (!platinum_textfield_copy_selection(field))
+        return 0;
     TEDelete(field);
+    return 1;
 }
 
 int platinum_textfield_paste(TEHandle field, long max_chars, int single_line)

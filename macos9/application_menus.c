@@ -365,7 +365,7 @@ static TEHandle front_field(platinum_application *app, long *max_chars,
         return app->search.field;
     }
     if (front == app->conversations.window &&
-        app->conversations.composer_focused) {
+        platinum_conversations_composer_has_keys(&app->conversations)) {
         *max_chars = PLATINUM_CONVERSATION_SEND_MAX;
         return app->conversations.composer;
     }
@@ -417,13 +417,15 @@ static void edit_front_field(platinum_application *app, short item)
     field = front_field(app, &max_chars, &single_line);
     if (field == NULL)
         return;
-    if (item == 2)
-        platinum_textfield_cut(field);
-    else if (item == 3)
-        platinum_textfield_copy_selection(field);
-    else if (item == 4) {
+    if (item == 2) {
+        if (!platinum_textfield_cut(field))
+            SysBeep(1);
+    } else if (item == 3) {
+        if (!platinum_textfield_copy_selection(field))
+            SysBeep(1);
+    } else if (item == 4) {
         if (!platinum_textfield_paste(field, max_chars, single_line))
-            SysBeep(1); /* too long for the field */
+            SysBeep(1); /* too long, or nothing the field can take */
     } else if (item == 5)
         platinum_textfield_select_all(field);
     /* The window may draw a count or a frame around what changed. */
