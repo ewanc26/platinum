@@ -5,6 +5,8 @@
 #include <wolfram/agent.h>
 #include <wolfram/feed_typed.h>
 
+#include "validate.h"
+
 platinum_write_result
 platinum_toggle_live(void *ctx, int kind, const char *uri, const char *cid, int on,
                      int *out_on, long *out_count)
@@ -120,6 +122,48 @@ platinum_subject_live(void *ctx, int kind, const char *did, int on)
         }
     }
     wf_agent_profile_free(&profile);
+    return st == WF_OK ? PLATINUM_WRITE_OK : PLATINUM_WRITE_ERROR;
+}
+
+platinum_write_result
+platinum_thread_mute_live(void *ctx, const char *uri, int on, char *root, size_t root_cap)
+{
+    wf_agent *agent = (wf_agent *) ctx;
+    wf_agent_post_list list;
+    const cJSON *item = NULL;
+    const char *named;
+    const char *uris[1];
+    wf_status st;
+
+    if (agent == NULL || uri == NULL || root == NULL || root_cap == 0) return PLATINUM_WRITE_ERROR;
+
+    memset(&list, 0, sizeof list);
+    uris[0] = uri;
+    if (wf_agent_get_posts_typed(agent, uris, 1, &list) != WF_OK) {
+        wf_agent_post_list_free(&list);
+        return PLATINUM_WRITE_ERROR;
+    }
+    if (list.post_count == 0) {
+        wf_agent_post_list_free(&list);
+        return PLATINUM_WRITE_NOT_FOUND;
+    }
+
+    /* Read here and not with wf_post_reply_root_from_json, which answers an empty
+     * root for one without a cid: that would mute the reply, not its thread. */
+    if (list.posts[0].record != NULL) {
+        item = cJSON_GetObjectItemCaseSensitive(list.posts[0].record, "reply");
+        item = cJSON_GetObjectItemCaseSensitive(item, "root");
+        item = cJSON_GetObjectItemCaseSensitive(item, "uri");
+    }
+    named = item == NULL ? uri : cJSON_GetStringValue(item);
+    if (platinum_valid_post_ref(named, "x") != 0 || strlen(named) >= root_cap) {
+        wf_agent_post_list_free(&list);
+        return PLATINUM_WRITE_NOT_FOUND;
+    }
+    strcpy(root, named);
+    wf_agent_post_list_free(&list);
+
+    st = on ? wf_agent_mute_thread(agent, root) : wf_agent_unmute_thread(agent, root);
     return st == WF_OK ? PLATINUM_WRITE_OK : PLATINUM_WRITE_ERROR;
 }
 

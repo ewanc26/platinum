@@ -194,6 +194,28 @@ test_dispatch(void)
     CHECK(st == 200);
     CHECK(strstr(out, "\"handle\":\"bob.test\"") != NULL);
 
+    /* Thread mute: token required, then a bad body is refused before any call. */
+    st = dispatch(&ctx, "POST", "/v1/thread/mute", NULL, "{}", out, sizeof out, &st);
+    CHECK(st == 401);
+    st = dispatch(&ctx, "POST", "/v1/thread/mute", "Bearer good-token",
+                  "{\"uri\":\"at://did:plc:alice/app.bsky.feed.post/3k1\"}", out, sizeof out, &st);
+    CHECK(st == 400);
+    CHECK(strstr(out, "invalid_post_ref") != NULL);
+    st = dispatch(&ctx, "POST", "/v1/thread/mute", "Bearer good-token", "nope", out,
+                  sizeof out, &st);
+    CHECK(st == 400);
+    CHECK(strstr(out, "invalid_json") != NULL);
+
+    wf_mock_pds_register(mock_pds, "app.bsky.feed.getPosts",
+        "{\"posts\":[{\"uri\":\"at://did:plc:alice/app.bsky.feed.post/3k1\",\"cid\":\"bafy\","
+        "\"author\":{\"did\":\"did:plc:alice\",\"handle\":\"alice.test\"},\"record\":{}}]}");
+    wf_mock_pds_register(mock_pds, "app.bsky.graph.muteThread", "{}");
+    st = dispatch(&ctx, "POST", "/v1/thread/mute", "Bearer good-token",
+                  "{\"uri\":\"at://did:plc:alice/app.bsky.feed.post/3k1\",\"on\":true}",
+                  out, sizeof out, &st);
+    CHECK(st == 200);
+    CHECK(strstr(out, "\"root\":\"at://did:plc:alice/app.bsky.feed.post/3k1\"") != NULL);
+
     /* Timeline is live: the page comes from the PDS, with its cursor. */
     st = dispatch(&ctx, "GET", "/v1/timeline", "Bearer good-token", NULL, out, sizeof out, &st);
     CHECK(st == 200);

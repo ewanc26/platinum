@@ -501,6 +501,23 @@ dispatch_inner(const platinum_server_ctx *ctx, const char *method,
         return st;
     }
 
+    if (id == PLATINUM_ROUTE_THREAD_MUTE) {
+        cJSON *root = NULL;
+        const char *uri = NULL;
+        const char *cid = NULL;
+        int on_valid = 0;
+        int on = 0;
+        int st;
+
+        st = parse_toggle_body(body, body_len, ctx->max_body_bytes, out, cap,
+                               &root, &uri, &cid, &on_valid, &on);
+        if (st != 0) return st;
+        st = platinum_route_thread_mute(agent, platinum_thread_mute_live, uri, on_valid, on,
+                                        out, cap);
+        cJSON_Delete(root);
+        return st;
+    }
+
     if (id == PLATINUM_ROUTE_NOTIFICATIONS_SEEN) {
         cJSON *root;
         const char *seen_at_raw;

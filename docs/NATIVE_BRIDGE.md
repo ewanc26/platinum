@@ -43,9 +43,12 @@ list, one conversation's messages, sending a message, actor search, the actor gr
 (follows and followers), post likes and reposts, the author feed, and the saved feed and
 list names, the posts of a saved feed and the members of a list, the whole thread
 around a post, the muted-word list and its edits, post search, like and repost, follow,
-mute and block, and post delete. No route family is stubbed. `POST /v1/thread/mute` and four
+mute and block, thread mute, and post delete. No route family is stubbed. Four
 `/v1/profile` fields are still missing: see
 [the removal plan](architecture/node-bridge-removal.md).
+
+Thread mute reads the post's record for its thread root and mutes that, and sends
+nothing when the post is gone or the named root is unusable.
 
 The writes keep api.ts's decisions. Like, repost, follow, mute and block read the
 viewer state first (getPosts for a post, getProfile for an account) and write only

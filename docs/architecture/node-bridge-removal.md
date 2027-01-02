@@ -61,7 +61,7 @@ sources. No entry is impossible in C.
 | `atproto/errors.ts` | handled per route | `atproto_client.c` | none |
 | `http/json.ts` | `server_http.c`, `server.c` | not applicable | none |
 | `http/errors.ts` | handled per route | not applicable | none |
-| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | `atproto_*.c`, `*_native.c`; conversations only through the bridge | thread mute and profile fields, below |
+| `domain/api.ts` | `*_route.c`, `*_routes.c`, `*_live.c`, `*_wolfram.c` | `atproto_*.c`, `*_native.c`; conversations only through the bridge | profile fields, below |
 | `domain/types.ts` | C structs | C structs | none |
 | `domain/display.ts` | `timeline_wolfram.c` over `post_display.h` | `post_media.c` reads only the bridge's `images` and `card`; native pages parse no embeds | Mac work: portable, `json_min` or a C89 build of Wolfram's model |
 | `domain/muted.ts` | `muted_live.c` | `muted_words.c` | C bridge ignores "exclude following" |
@@ -126,7 +126,6 @@ choice; C can do what they do.
 [NATIVE_BRIDGE.md](../NATIVE_BRIDGE.md) says every route the Mac calls is served.
 That is not so today:
 
-- `POST /v1/thread/mute` is not in the C route table.
 - `GET /v1/profile` omits `avatar`, `banner`, `followedBy` and `pinned`.
 - `GET /client-metadata.json` and `GET /atproto-oauth-callback` answer 501. This
   is intended: those belong to the OAuth node.
@@ -216,8 +215,7 @@ once. The order is therefore to finish the C bridge, cut over, then delete.
 
 Before the cutover:
 
-1. Close the C bridge gaps: thread mute and the four profile fields, each with a
-   test.
+1. Close the C bridge gaps: the four profile fields, each with a test.
 2. Make the tests gate: add `test_profile_live`, `test_publish_live`,
    `test_image_source_wolfram`, `test_timeline_live`,
    `test_notifications_live` and `test_image_cdn` to the `native-bridge` CI job.
