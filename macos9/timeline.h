@@ -23,8 +23,10 @@ extern "C" {
 #define PLATINUM_TIMELINE_CURSOR_MAX 255
 #define PLATINUM_TIMELINE_STATUS_MAX 127
 
+#define PLATINUM_TIMELINE_URI_SIZE 513
+
 typedef struct platinum_post_preview {
-    char uri[513];
+    char uri[PLATINUM_TIMELINE_URI_SIZE];
     char cid[256];
     /* AppView viewer URIs let native actions undo these exact records. */
     char like_uri[513];
@@ -120,6 +122,14 @@ const platinum_post_preview *platinum_timeline_posts(
 unsigned short platinum_timeline_post_count(
     const platinum_timeline *timeline);
 const char *platinum_timeline_status(const platinum_timeline *timeline);
+
+/*
+ * The two steps of deleting a post. `armed` holds PLATINUM_TIMELINE_URI_SIZE
+ * bytes and starts empty. Returns 1, and empties it, when `uri` is the post it
+ * already holds; otherwise holds `uri` and returns 0, so a choice made on one
+ * post never deletes another.
+ */
+int platinum_post_confirm_delete(char *armed, const char *uri);
 
 #ifdef __cplusplus
 }

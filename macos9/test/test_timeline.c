@@ -644,8 +644,23 @@ static void test_engagement(void)
     platinum_bridge_client_free(bridge);
 }
 
+static void test_confirm_delete(void)
+{
+    char armed[PLATINUM_TIMELINE_URI_SIZE];
+
+    armed[0] = '\0';
+    check(platinum_post_confirm_delete(armed, "at://a/p/1") == 0, "the first choice only arms");
+    check(platinum_post_confirm_delete(armed, "at://a/p/2") == 0,
+          "a second choice on another post does not delete it");
+    check(platinum_post_confirm_delete(armed, "at://a/p/2") == 1 && armed[0] == '\0',
+          "a second choice on the same post confirms and disarms");
+    check(platinum_post_confirm_delete(armed, "") == 0 && armed[0] == '\0',
+          "no post, nothing armed");
+}
+
 int main(void)
 {
+    test_confirm_delete();
     test_text_past_the_buffer();
     test_paging();
     test_long_cursor();

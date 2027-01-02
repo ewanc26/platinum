@@ -502,3 +502,16 @@ const char *platinum_timeline_status(const platinum_timeline *timeline)
         return NULL;
     return timeline->status;
 }
+
+int platinum_post_confirm_delete(char *armed, const char *uri)
+{
+    if (armed == NULL || uri == NULL || uri[0] == '\0')
+        return 0;
+    if (strcmp(armed, uri) == 0) {
+        armed[0] = '\0';
+        return 1;
+    }
+    strncpy(armed, uri, PLATINUM_TIMELINE_URI_SIZE - 1);
+    armed[PLATINUM_TIMELINE_URI_SIZE - 1] = '\0';
+    return 0;
+}
