@@ -21,6 +21,8 @@ extern int last_method;
 extern int fake_status;
 extern long fake_http_status;
 extern int fake_call_count;
+/* The atproto-proxy header the next request would carry, empty for none. */
+extern char current_proxy[128];
 
 /* If set, called before each transport call with the 1-based call number, the
  * method (1 GET, 2 POST), the URL and the request body. It sets the fake_*

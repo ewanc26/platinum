@@ -6,9 +6,14 @@
  * Every value is copied out of the response before it is freed, and every copy
  * is bounded by the field's own capacity. A response that does not have the
  * documented shape is reported rather than shown as an empty list: those are
- * different facts, and conflating them hides a broken bridge.
+ * different facts, and conflating them hides a broken service.
+ *
+ * Each operation takes either the bridge or the native session, never both.
+ * They differ in the request and in how one row is read; paging, caps and
+ * failure handling are shared.
  */
 #include "conversations.h"
+#include "atproto_feed.h"
 #include "json_min.h"
 #include "text_codec.h"
 
@@ -219,6 +224,170 @@ static int message_parse(platinum_message *message, platinum_json value)
     return message->text[0] != '\0';
 }
 
+/* "@handle" from a profile that sends its handle bare. */
+static void conversations_profile(char *name, long name_capacity,
+                                  char *handle, long handle_capacity,
+                                  platinum_json profile)
+{
+    conversations_copy(name, name_capacity, profile, "displayName");
+    if (name[0] == '\0')
+        conversations_copy(name, name_capacity, profile, "handle");
+    conversations_copy_handle(handle, handle_capacity, profile, "handle");
+}
+
+/*
+ * A chat.bsky convoView. The members include the signed-in account, which is
+ * told apart by its DID; a conversation with nobody else in it has no row.
+ */
+static int conversation_parse_native(platinum_conversation *conversation,
+                                     platinum_json value, const char *viewer)
+{
+    platinum_json members;
+    platinum_json member;
+    platinum_json other;
+    platinum_json kind;
+    platinum_json last;
+    char did[PLATINUM_ATPROTO_DID_MAX + 1];
+    char type[64];
+    long count;
+    long index;
+    long others;
+    long unread;
+    int group;
+
+    memset(conversation, 0, sizeof(*conversation));
+
+    conversations_copy_exact(conversation->id, sizeof(conversation->id), value,
+                             "id");
+    if (conversation->id[0] == '\0')
+        return 0;
+
+    if (platinum_json_member(value, "members", &members) != WF_OK ||
+        platinum_json_count(members, &count) != WF_OK)
+        return 0;
+
+    others = 0;
+    for (index = 0; index < count; ++index) {
+        if (platinum_json_element(members, index, &member) != WF_OK ||
+            platinum_json_string(member, "did", did, sizeof(did)) != WF_OK ||
+            strcmp(did, viewer) == 0)
+            continue;
+        if (others == 0)
+            other = member;
+        ++others;
+    }
+    if (others == 0)
+        return 0;
+
+    group = others > 1;
+    type[0] = '\0';
+    if (platinum_json_member(value, "kind", &kind) == WF_OK &&
+        platinum_json_string(kind, "$type", type, sizeof(type)) == WF_OK &&
+        strstr(type, "#groupConvo") != NULL) {
+        group = 1;
+        conversations_copy(conversation->name, sizeof(conversation->name),
+                           kind, "name");
+    }
+
+    conversation->group = group;
+    if (group) {
+        if (conversation->name[0] == '\0')
+            strcpy(conversation->name, "Group");
+    } else {
+        conversations_profile(conversation->name, sizeof(conversation->name),
+                              conversation->handle,
+                              sizeof(conversation->handle), other);
+        if (conversation->name[0] == '\0')
+            conversations_copy(conversation->name,
+                               sizeof(conversation->name), other, "did");
+    }
+
+    /* A deleted or system message has no text, and so no preview. */
+    if (platinum_json_member(value, "lastMessage", &last) == WF_OK)
+        conversations_copy(conversation->preview,
+                           sizeof(conversation->preview), last, "text");
+
+    if (platinum_json_int(value, "unreadCount", &unread) == WF_OK &&
+        unread > 0)
+        conversation->unread = unread;
+
+    return 1;
+}
+
+/*
+ * A chat.bsky messageView. The page's relatedProfiles name its senders, who
+ * are otherwise only DIDs. Deleted messages have no text and system messages
+ * no sender: neither is a row.
+ */
+static int message_parse_native(platinum_message *message,
+                                platinum_json value, platinum_json root,
+                                const char *viewer)
+{
+    platinum_json sender;
+    platinum_json profiles;
+    platinum_json profile;
+    char did[PLATINUM_ATPROTO_DID_MAX + 1];
+    char other[PLATINUM_ATPROTO_DID_MAX + 1];
+    long count;
+    long index;
+
+    memset(message, 0, sizeof(*message));
+
+    if (platinum_json_member(value, "sender", &sender) != WF_OK ||
+        platinum_json_string(sender, "did", did, sizeof(did)) != WF_OK)
+        return 0;
+
+    conversations_copy_exact(message->id, sizeof(message->id), value, "id");
+    conversations_copy(message->text, sizeof(message->text), value, "text");
+    conversations_time(message->time, sizeof(message->time), value, "sentAt");
+    message->mine = strcmp(did, viewer) == 0;
+
+    if (platinum_json_member(root, "relatedProfiles", &profiles) == WF_OK &&
+        platinum_json_count(profiles, &count) == WF_OK) {
+        for (index = 0; index < count; ++index) {
+            if (platinum_json_element(profiles, index, &profile) != WF_OK ||
+                platinum_json_string(profile, "did", other, sizeof(other))
+                    != WF_OK ||
+                strcmp(other, did) != 0)
+                continue;
+            conversations_profile(message->sender_name,
+                                  sizeof(message->sender_name),
+                                  message->sender_handle,
+                                  sizeof(message->sender_handle), profile);
+            break;
+        }
+    }
+    /* The DID at least tells the participants of a group apart. */
+    if (message->sender_name[0] == '\0')
+        conversations_copy(message->sender_name,
+                           sizeof(message->sender_name), sender, "did");
+
+    return message->text[0] != '\0';
+}
+
+static const char *conversations_viewer(platinum_atproto_client *client)
+{
+    return platinum_atproto_client_session(client)->did;
+}
+
+/* Say why a request failed, in the words of whichever path made it. */
+static void conversations_failed(platinum_conversations *conversations,
+                                 platinum_atproto_client *client,
+                                 wf_status status, const char *otherwise)
+{
+    if (status == WF_ERR_AUTH)
+        conversations_status(conversations,
+                             client != NULL
+                                 ? "Session expired. Sign in again."
+                                 : "Session expired. Pair the account again.");
+    else if (status == WF_ERR_PERMISSION)
+        conversations_status(
+            conversations,
+            "This app password does not allow direct messages.");
+    else
+        conversations_status(conversations, otherwise);
+}
+
 int platinum_conversations_has_older(const platinum_conversations *conversations)
 {
     return conversations != NULL && conversations->list_cursor[0] != '\0' &&
@@ -272,138 +441,68 @@ void platinum_conversations_init(platinum_conversations *conversations)
     conversations_status(conversations, "No conversations loaded.");
 }
 
-wf_status platinum_conversations_refresh(
-    platinum_conversations *conversations,
-    platinum_bridge_client *bridge)
+/* One page of the conversation list, replacing or appending. */
+static wf_status conversations_fetch_list(
+    platinum_conversations *conversations, platinum_bridge_client *bridge,
+    platinum_atproto_client *client, int append, unsigned short *dropped)
 {
     wf_response response;
     platinum_json root;
     platinum_json items;
     platinum_json value;
-    long available;
-    long index;
-    char cursor[PLATINUM_CONVERSATIONS_CURSOR_MAX];
-    wf_status status;
-
-    if (conversations == NULL || bridge == NULL)
-        return WF_ERR_INVALID_ARG;
-
-    conversations->count = 0;
-    conversations->list_row = 0;
-    conversations->list_cursor[0] = '\0';
-
-    memset(&response, 0, sizeof(response));
-    conversations->loading = 1;
-    conversations_status(conversations, "Loading conversations...");
-
-    status = platinum_bridge_get(bridge,
-                                 "/v1/conversations?limit=20", &response);
-    if (status != WF_OK) {
-        conversations->loading = 0;
-        if (status == WF_ERR_AUTH)
-            conversations_status(
-                conversations,
-                "Session expired. Pair the account again.");
-        else
-            conversations_status(conversations, "Conversation refresh failed.");
-        wf_response_free(&response);
-        return status;
-    }
-
-    if (platinum_json_open(&root, response.body != NULL ? response.body : "")
-            != WF_OK ||
-        platinum_json_member(root, "conversations", &items) != WF_OK ||
-        platinum_json_count(items, &available) != WF_OK) {
-        conversations->loading = 0;
-        conversations_status(conversations,
-                             "The bridge returned an invalid conversation list.");
-        wf_response_free(&response);
-        return WF_ERR_PARSE;
-    }
-
-    if (available > PLATINUM_CONVERSATIONS_MAX)
-        available = PLATINUM_CONVERSATIONS_MAX;
-
-    for (index = 0; index < available; ++index) {
-        if (platinum_json_element(items, index, &value) != WF_OK)
-            continue;
-        if (conversation_parse(&conversations->items[conversations->count],
-                               value))
-            ++conversations->count;
-    }
-
-    /* A cursor is copied exactly or not at all. */
-    if (platinum_json_string(root, "cursor", cursor, sizeof(cursor)) == WF_OK)
-        strcpy(conversations->list_cursor, cursor);
-    else
-        conversations->list_cursor[0] = '\0';
-
-    wf_response_free(&response);
-    conversations->loading = 0;
-
-    /* The open conversation can have been left since the last refresh. */
-    if (conversations->selected_id[0] != '\0' &&
-        conversations_index_of(conversations, conversations->selected_id) < 0)
-        platinum_conversations_close_conversation(conversations);
-
-    if (conversations->count == 0)
-        conversations_status(conversations, "No conversations.");
-    else if (conversations->selected_id[0] == '\0')
-        conversations_status(conversations,
-                             "Choose a conversation from the list.");
-
-    return WF_OK;
-}
-
-wf_status platinum_conversations_load_older(
-    platinum_conversations *conversations,
-    platinum_bridge_client *bridge,
-    unsigned short *dropped)
-{
-    wf_response response;
-    platinum_json root;
-    platinum_json items;
-    platinum_json value;
+    platinum_conversation *row;
     long available;
     long index;
     long drop;
     char path[128 + 3 * PLATINUM_CONVERSATIONS_CURSOR_MAX];
     char cursor[PLATINUM_CONVERSATIONS_CURSOR_MAX];
     wf_status status;
-
-    if (dropped != NULL)
-        *dropped = 0;
-
-    if (conversations == NULL || bridge == NULL ||
-        !platinum_conversations_has_older(conversations))
-        return WF_ERR_INVALID_ARG;
-
-    strcpy(path, "/v1/conversations?limit=20&cursor=");
-    if (platinum_bridge_query_escape(conversations->list_cursor,
-                                     path + strlen(path),
-                                     (long)(sizeof(path) - strlen(path))) < 0)
-        return WF_ERR_INVALID_ARG;
+    int parsed;
 
     memset(&response, 0, sizeof(response));
-    conversations->loading = 1;
-    conversations_status(conversations, "Loading older conversations...");
 
-    status = platinum_bridge_get(bridge, path, &response);
+    if (client == NULL) {
+        strcpy(path, "/v1/conversations?limit=20");
+        if (append) {
+            strcat(path, "&cursor=");
+            if (platinum_bridge_query_escape(
+                    conversations->list_cursor, path + strlen(path),
+                    (long)(sizeof(path) - strlen(path))) < 0)
+                return WF_ERR_INVALID_ARG;
+        }
+    }
+
+    conversations->loading = 1;
+    conversations_status(conversations,
+                         append ? "Loading older conversations..."
+                                : "Loading conversations...");
+
+    status = client != NULL
+                 ? platinum_atproto_convos_page(
+                       client, append ? conversations->list_cursor : NULL,
+                       PLATINUM_CONVERSATIONS_PAGE, &response)
+                 : platinum_bridge_get(bridge, path, &response);
     if (status != WF_OK) {
         conversations->loading = 0;
-        conversations_status(conversations,
-                             "Could not load older conversations.");
+        conversations_failed(conversations, client, status,
+                             append ? "Could not load older conversations."
+                                    : "Conversation refresh failed.");
         wf_response_free(&response);
         return status;
     }
 
     if (platinum_json_open(&root, response.body != NULL ? response.body : "")
             != WF_OK ||
-        platinum_json_member(root, "conversations", &items) != WF_OK ||
+        platinum_json_member(root, client != NULL ? "convos"
+                                                  : "conversations",
+                             &items) != WF_OK ||
         platinum_json_count(items, &available) != WF_OK) {
         conversations->loading = 0;
-        conversations_status(conversations,
-                             "The bridge returned an invalid conversation list.");
+        conversations_status(
+            conversations,
+            client != NULL
+                ? "The server returned an invalid conversation list."
+                : "The bridge returned an invalid conversation list.");
         wf_response_free(&response);
         return WF_ERR_PARSE;
     }
@@ -411,7 +510,11 @@ wf_status platinum_conversations_load_older(
     if (available > PLATINUM_CONVERSATIONS_PAGE)
         available = PLATINUM_CONVERSATIONS_PAGE;
 
-    /* Known good, so only now drop the newest rows to stay within the cap. */
+    /* Known good, so only now are rows replaced or dropped. */
+    if (!append) {
+        conversations->count = 0;
+        conversations->list_row = 0;
+    }
     drop = (long)conversations->count + available - PLATINUM_CONVERSATIONS_MAX;
     if (drop > (long)conversations->count)
         drop = (long)conversations->count;
@@ -430,11 +533,16 @@ wf_status platinum_conversations_load_older(
          ++index) {
         if (platinum_json_element(items, index, &value) != WF_OK)
             continue;
-        if (conversation_parse(&conversations->items[conversations->count],
-                               value))
+        row = &conversations->items[conversations->count];
+        parsed = client != NULL
+                     ? conversation_parse_native(row, value,
+                                                 conversations_viewer(client))
+                     : conversation_parse(row, value);
+        if (parsed)
             ++conversations->count;
     }
 
+    /* A cursor is copied exactly or not at all. */
     if (platinum_json_string(root, "cursor", cursor, sizeof(cursor)) == WF_OK)
         strcpy(conversations->list_cursor, cursor);
     else
@@ -443,17 +551,75 @@ wf_status platinum_conversations_load_older(
     wf_response_free(&response);
     conversations->loading = 0;
 
+    /* The open conversation can have been left since the last refresh. */
     if (conversations->selected_id[0] != '\0' &&
         conversations_index_of(conversations, conversations->selected_id) < 0)
         platinum_conversations_close_conversation(conversations);
 
+    if (!append) {
+        if (conversations->count == 0)
+            conversations_status(conversations, "No conversations.");
+        else if (conversations->selected_id[0] == '\0')
+            conversations_status(conversations,
+                                 "Choose a conversation from the list.");
+    }
+
     return WF_OK;
+}
+
+wf_status platinum_conversations_refresh(
+    platinum_conversations *conversations,
+    platinum_bridge_client *bridge)
+{
+    if (conversations == NULL || bridge == NULL)
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_fetch_list(conversations, bridge, NULL, 0, NULL);
+}
+
+wf_status platinum_conversations_refresh_native(
+    platinum_conversations *conversations, platinum_atproto_client *client)
+{
+    if (conversations == NULL || client == NULL)
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_fetch_list(conversations, NULL, client, 0, NULL);
+}
+
+wf_status platinum_conversations_load_older(
+    platinum_conversations *conversations,
+    platinum_bridge_client *bridge,
+    unsigned short *dropped)
+{
+    if (dropped != NULL)
+        *dropped = 0;
+
+    if (conversations == NULL || bridge == NULL ||
+        !platinum_conversations_has_older(conversations))
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_fetch_list(conversations, bridge, NULL, 1, dropped);
+}
+
+wf_status platinum_conversations_load_older_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    unsigned short *dropped)
+{
+    if (dropped != NULL)
+        *dropped = 0;
+
+    if (conversations == NULL || client == NULL ||
+        !platinum_conversations_has_older(conversations))
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_fetch_list(conversations, NULL, client, 1, dropped);
 }
 
 /* One page of messages for the open conversation, replacing or appending. */
 static wf_status conversations_fetch_messages(
     platinum_conversations *conversations,
     platinum_bridge_client *bridge,
+    platinum_atproto_client *client,
     int append,
     unsigned short *dropped)
 {
@@ -461,6 +627,8 @@ static wf_status conversations_fetch_messages(
     platinum_json root;
     platinum_json items;
     platinum_json value;
+    platinum_message *row;
+    int parsed;
     long available;
     long index;
     long drop;
@@ -472,28 +640,25 @@ static wf_status conversations_fetch_messages(
     if (dropped != NULL)
         *dropped = 0;
 
-    if (conversations == NULL || bridge == NULL ||
-        conversations->selected_id[0] == '\0')
+    if (conversations == NULL || conversations->selected_id[0] == '\0')
         return WF_ERR_INVALID_ARG;
 
-    strcpy(path, "/v1/conversation?id=");
-    if (platinum_bridge_query_escape(conversations->selected_id,
-                                     path + strlen(path),
-                                     (long)(sizeof(path) - strlen(path))) < 0)
-        return WF_ERR_INVALID_ARG;
-
-    strcat(path, "&limit=20");
-    if (append) {
-        strcat(path, "&cursor=");
-        if (platinum_bridge_query_escape(conversations->message_cursor,
+    if (client == NULL) {
+        strcpy(path, "/v1/conversation?id=");
+        if (platinum_bridge_query_escape(conversations->selected_id,
                                          path + strlen(path),
-                                         (long)(sizeof(path) - strlen(path)))
-            < 0)
+                                         (long)(sizeof(path) - strlen(path))) < 0)
             return WF_ERR_INVALID_ARG;
-    } else {
-        conversations->message_count = 0;
-        conversations->message_row = 0;
-        conversations->message_cursor[0] = '\0';
+
+        strcat(path, "&limit=20");
+        if (append) {
+            strcat(path, "&cursor=");
+            if (platinum_bridge_query_escape(conversations->message_cursor,
+                                             path + strlen(path),
+                                             (long)(sizeof(path) - strlen(path)))
+                < 0)
+                return WF_ERR_INVALID_ARG;
+        }
     }
 
     memset(&response, 0, sizeof(response));
@@ -502,17 +667,17 @@ static wf_status conversations_fetch_messages(
                          append ? "Loading older messages..."
                                 : "Loading messages...");
 
-    status = platinum_bridge_get(bridge, path, &response);
+    status = client != NULL
+                 ? platinum_atproto_messages_page(
+                       client, conversations->selected_id,
+                       append ? conversations->message_cursor : NULL,
+                       PLATINUM_CONVERSATIONS_PAGE, &response)
+                 : platinum_bridge_get(bridge, path, &response);
     if (status != WF_OK) {
         conversations->loading = 0;
-        if (status == WF_ERR_AUTH)
-            conversations_status(
-                conversations,
-                "Session expired. Pair the account again.");
-        else
-            conversations_status(conversations,
-                                 append ? "Could not load older messages."
-                                        : "Could not load the conversation.");
+        conversations_failed(conversations, client, status,
+                             append ? "Could not load older messages."
+                                    : "Could not load the conversation.");
         wf_response_free(&response);
         return status;
     }
@@ -522,8 +687,10 @@ static wf_status conversations_fetch_messages(
         platinum_json_member(root, "messages", &items) != WF_OK ||
         platinum_json_count(items, &available) != WF_OK) {
         conversations->loading = 0;
-        conversations_status(conversations,
-                             "The bridge returned an invalid message list.");
+        conversations_status(
+            conversations,
+            client != NULL ? "The server returned an invalid message list."
+                           : "The bridge returned an invalid message list.");
         wf_response_free(&response);
         return WF_ERR_PARSE;
     }
@@ -531,6 +698,10 @@ static wf_status conversations_fetch_messages(
     if (available > PLATINUM_CONVERSATIONS_PAGE)
         available = PLATINUM_CONVERSATIONS_PAGE;
 
+    if (!append) {
+        conversations->message_count = 0;
+        conversations->message_row = 0;
+    }
     drop = (long)conversations->message_count + available - PLATINUM_MESSAGES_MAX;
     if (drop > (long)conversations->message_count)
         drop = (long)conversations->message_count;
@@ -549,8 +720,12 @@ static wf_status conversations_fetch_messages(
          ++index) {
         if (platinum_json_element(items, index, &value) != WF_OK)
             continue;
-        if (message_parse(
-                &conversations->messages[conversations->message_count], value))
+        row = &conversations->messages[conversations->message_count];
+        parsed = client != NULL
+                     ? message_parse_native(row, value, root,
+                                            conversations_viewer(client))
+                     : message_parse(row, value);
+        if (parsed)
             ++conversations->message_count;
     }
 
@@ -571,14 +746,17 @@ static wf_status conversations_fetch_messages(
     return WF_OK;
 }
 
-wf_status platinum_conversations_open(platinum_conversations *conversations,
-                                      platinum_bridge_client *bridge,
-                                      unsigned short index)
+static wf_status conversations_open_at(platinum_conversations *conversations,
+                                       platinum_bridge_client *bridge,
+                                       platinum_atproto_client *client,
+                                       short index)
 {
     const platinum_conversation *chosen;
 
-    if (conversations == NULL || bridge == NULL ||
-        index >= conversations->count)
+    if (index < 0)
+        index = conversations->list_row;
+
+    if (index < 0 || index >= (short)conversations->count)
         return WF_ERR_INVALID_ARG;
 
     chosen = &conversations->items[index];
@@ -588,7 +766,19 @@ wf_status platinum_conversations_open(platinum_conversations *conversations,
     conversations->message_row = 0;
     conversations->message_cursor[0] = '\0';
 
-    return conversations_fetch_messages(conversations, bridge, 0, NULL);
+    return conversations_fetch_messages(conversations, bridge, client, 0,
+                                        NULL);
+}
+
+wf_status platinum_conversations_open(platinum_conversations *conversations,
+                                      platinum_bridge_client *bridge,
+                                      unsigned short index)
+{
+    if (conversations == NULL || bridge == NULL ||
+        index >= conversations->count)
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_open_at(conversations, bridge, NULL, (short)index);
 }
 
 wf_status platinum_conversations_open_selected(
@@ -596,17 +786,20 @@ wf_status platinum_conversations_open_selected(
     platinum_bridge_client *bridge,
     short index)
 {
-    if (conversations == NULL)
+    if (conversations == NULL || bridge == NULL)
         return WF_ERR_INVALID_ARG;
 
-    if (index < 0)
-        index = conversations->list_row;
+    return conversations_open_at(conversations, bridge, NULL, index);
+}
 
-    if (index < 0 || index >= (short)conversations->count)
+wf_status platinum_conversations_open_selected_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    short index)
+{
+    if (conversations == NULL || client == NULL)
         return WF_ERR_INVALID_ARG;
 
-    return platinum_conversations_open(conversations, bridge,
-                                       (unsigned short)index);
+    return conversations_open_at(conversations, NULL, client, index);
 }
 
 wf_status platinum_conversations_load_older_messages(
@@ -621,26 +814,41 @@ wf_status platinum_conversations_load_older_messages(
         !platinum_conversations_has_older_messages(conversations))
         return WF_ERR_INVALID_ARG;
 
-    return conversations_fetch_messages(conversations, bridge, 1, dropped);
+    return conversations_fetch_messages(conversations, bridge, NULL, 1,
+                                        dropped);
 }
 
-wf_status platinum_conversations_send(platinum_conversations *conversations,
-                                      platinum_bridge_client *bridge,
-                                      const char *utf8_text)
+wf_status platinum_conversations_load_older_messages_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    unsigned short *dropped)
 {
-    static char body[PLATINUM_CONVERSATION_SEND_MAX * 6 + 1024];
-    static char path[64 + 3 * PLATINUM_CONVERSATION_ID_MAX];
+    if (dropped != NULL)
+        *dropped = 0;
+
+    if (conversations == NULL || client == NULL ||
+        !platinum_conversations_has_older_messages(conversations))
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_fetch_messages(conversations, NULL, client, 1,
+                                        dropped);
+}
+
+static wf_status conversations_post(platinum_conversations *conversations,
+                                    platinum_bridge_client *bridge,
+                                    platinum_atproto_client *client,
+                                    const char *utf8_text)
+{
+    static char body[PLATINUM_CONVERSATION_SEND_UTF8_MAX * 6 + 1024];
     static char id[PLATINUM_CONVERSATION_ID_MAX * 6 + 1];
-    static char text[PLATINUM_CONVERSATION_SEND_MAX * 6 + 1];
+    static char text[PLATINUM_CONVERSATION_SEND_UTF8_MAX * 6 + 1];
     wf_response response;
     platinum_json root;
     platinum_message sent;
     long length;
+    long characters;
     int anything;
+    int parsed;
     wf_status status;
-
-    if (conversations == NULL || bridge == NULL)
-        return WF_ERR_INVALID_ARG;
 
     if (conversations->selected_id[0] == '\0') {
         conversations_status(conversations,
@@ -671,13 +879,23 @@ wf_status platinum_conversations_send(platinum_conversations *conversations,
         return WF_ERR_INVALID_ARG;
     }
 
-    if (length > PLATINUM_CONVERSATION_SEND_MAX) {
+    characters = 0;
+    {
+        long index;
+        for (index = 0; index < length; ++index) {
+            if (((unsigned char)utf8_text[index] & 0xC0) != 0x80)
+                ++characters;
+        }
+    }
+
+    if (characters > PLATINUM_CONVERSATION_SEND_MAX ||
+        length > PLATINUM_CONVERSATION_SEND_UTF8_MAX) {
         conversations_status(conversations, "That message is too long.");
         return WF_ERR_INVALID_ARG;
     }
 
     /* The body is built once, here, and never holds anything but the two
-     * escaped strings the bridge asks for. */
+     * escaped strings the request asks for. */
     if (platinum_json_escape(id, sizeof(id), conversations->selected_id)
             != WF_OK ||
         platinum_json_escape(text, sizeof(text), utf8_text) != WF_OK) {
@@ -686,7 +904,7 @@ wf_status platinum_conversations_send(platinum_conversations *conversations,
         return WF_ERR_INVALID_ARG;
     }
 
-    if (strlen(id) + strlen(text) + 32 > sizeof(body)) {
+    if (strlen(id) + strlen(text) + 48 > sizeof(body)) {
         conversations_status(conversations,
                              "That message is too long to send.");
         return WF_ERR_INVALID_ARG;
@@ -694,24 +912,25 @@ wf_status platinum_conversations_send(platinum_conversations *conversations,
 
     strcpy(body, "{\"convoId\":\"");
     strcat(body, id);
-    strcat(body, "\",\"text\":\"");
+    strcat(body, client != NULL ? "\",\"message\":{\"text\":\""
+                                : "\",\"text\":\"");
     strcat(body, text);
-    strcat(body, "\"}");
-    strcpy(path, "/v1/conversation/message");
+    strcat(body, client != NULL ? "\"}}" : "\"}");
 
     memset(&response, 0, sizeof(response));
     conversations->sending = 1;
     conversations_status(conversations, "Sending...");
 
-    status = platinum_bridge_post(bridge, path, body, &response);
+    /* One path only: a send that failed on one is never tried on the other,
+     * because it may have arrived. */
+    status = client != NULL
+                 ? platinum_atproto_message_send(client, body, &response)
+                 : platinum_bridge_post(bridge, "/v1/conversation/message",
+                                        body, &response);
     if (status != WF_OK) {
         conversations->sending = 0;
-        if (status == WF_ERR_AUTH)
-            conversations_status(
-                conversations,
-                "Session expired. Pair the account again.");
-        else
-            conversations_status(conversations, "The message was not sent.");
+        conversations_failed(conversations, client, status,
+                             "The message was not sent.");
         wf_response_free(&response);
         return status;
     }
@@ -719,9 +938,14 @@ wf_status platinum_conversations_send(platinum_conversations *conversations,
     /* The answer is the stored message. Reading it is optional: the send
      * already happened, so a body this client does not understand is reported
      * as sent and simply is not added to the list. */
+    parsed = 0;
     if (platinum_json_open(&root, response.body != NULL ? response.body : "")
-            == WF_OK &&
-        message_parse(&sent, root)) {
+            == WF_OK)
+        parsed = client != NULL
+                     ? message_parse_native(&sent, root, root,
+                                            conversations_viewer(client))
+                     : message_parse(&sent, root);
+    if (parsed) {
         if (conversations->message_count < PLATINUM_MESSAGES_MAX)
             ++conversations->message_count;
         if (conversations->message_count > 1) {
@@ -737,4 +961,24 @@ wf_status platinum_conversations_send(platinum_conversations *conversations,
     conversations_status(conversations, "Sent.");
 
     return WF_OK;
+}
+
+wf_status platinum_conversations_send(platinum_conversations *conversations,
+                                      platinum_bridge_client *bridge,
+                                      const char *utf8_text)
+{
+    if (conversations == NULL || bridge == NULL)
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_post(conversations, bridge, NULL, utf8_text);
+}
+
+wf_status platinum_conversations_send_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    const char *utf8_text)
+{
+    if (conversations == NULL || client == NULL)
+        return WF_ERR_INVALID_ARG;
+
+    return conversations_post(conversations, NULL, client, utf8_text);
 }

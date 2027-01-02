@@ -1043,7 +1043,7 @@ void platinum_application_refresh_notifications(
 
 void platinum_application_open_conversations(platinum_application *app)
 {
-    const char *notice;
+    platinum_screen_state state;
 
     if (app == NULL)
         return;
@@ -1051,9 +1051,12 @@ void platinum_application_open_conversations(platinum_application *app)
     if (platinum_conversations_open_window(&app->conversations) != noErr)
         return;
 
-    notice = platinum_application_bridge_notice(app);
-    if (notice != NULL) {
-        platinum_conversations_set_status(&app->conversations, notice);
+    state = platinum_screen_native_state(
+        platinum_session_client(&app->session) != NULL,
+        platinum_session_bridge(&app->session) != NULL);
+    if (state != PLATINUM_SCREEN_READY) {
+        platinum_conversations_set_status(&app->conversations,
+                                          platinum_screen_state_text(state));
         SelectWindow(app->conversations.window);
         return;
     }
@@ -1066,17 +1069,23 @@ void platinum_application_open_conversations(platinum_application *app)
 
 void platinum_application_refresh_conversations(platinum_application *app)
 {
+    platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     wf_status status;
 
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    bridge = platinum_session_bridge(&app->session);
-    if (bridge == NULL)
+    /* The native session first; the bridge only when nobody is signed in. */
+    client = platinum_session_client(&app->session);
+    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
+    if (client == NULL && bridge == NULL)
         return;
 
-    status = platinum_conversations_refresh(&app->conversations, bridge);
+    status = client != NULL
+                 ? platinum_conversations_refresh_native(&app->conversations,
+                                                         client)
+                 : platinum_conversations_refresh(&app->conversations, bridge);
     platinum_application_recover_auth(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
@@ -1084,6 +1093,7 @@ void platinum_application_refresh_conversations(platinum_application *app)
 
 void platinum_application_older_conversations(platinum_application *app)
 {
+    platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     unsigned short dropped;
     wf_status status;
@@ -1091,13 +1101,18 @@ void platinum_application_older_conversations(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    bridge = platinum_session_bridge(&app->session);
-    if (bridge == NULL)
+    /* The native session first; the bridge only when nobody is signed in. */
+    client = platinum_session_client(&app->session);
+    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
+    if (client == NULL && bridge == NULL)
         return;
 
     dropped = 0;
-    status = platinum_conversations_load_older(&app->conversations, bridge,
-                                               &dropped);
+    status = client != NULL
+                 ? platinum_conversations_load_older_native(
+                       &app->conversations, client, &dropped)
+                 : platinum_conversations_load_older(&app->conversations,
+                                                     bridge, &dropped);
     platinum_application_recover_auth(app, status);
     if (dropped > 0) {
         app->conversations.list_row -= (short)dropped;
@@ -1110,18 +1125,24 @@ void platinum_application_older_conversations(platinum_application *app)
 
 void platinum_application_open_conversation(platinum_application *app)
 {
+    platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     wf_status status;
 
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    bridge = platinum_session_bridge(&app->session);
-    if (bridge == NULL)
+    /* The native session first; the bridge only when nobody is signed in. */
+    client = platinum_session_client(&app->session);
+    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
+    if (client == NULL && bridge == NULL)
         return;
 
-    status = platinum_conversations_open_selected(&app->conversations, bridge,
-                                                  -1);
+    status = client != NULL
+                 ? platinum_conversations_open_selected_native(
+                       &app->conversations, client, -1)
+                 : platinum_conversations_open_selected(&app->conversations,
+                                                        bridge, -1);
     platinum_application_recover_auth(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
@@ -1129,6 +1150,7 @@ void platinum_application_open_conversation(platinum_application *app)
 
 void platinum_application_older_messages(platinum_application *app)
 {
+    platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     unsigned short dropped;
     wf_status status;
@@ -1136,13 +1158,18 @@ void platinum_application_older_messages(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    bridge = platinum_session_bridge(&app->session);
-    if (bridge == NULL)
+    /* The native session first; the bridge only when nobody is signed in. */
+    client = platinum_session_client(&app->session);
+    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
+    if (client == NULL && bridge == NULL)
         return;
 
     dropped = 0;
-    status = platinum_conversations_load_older_messages(&app->conversations,
-                                                        bridge, &dropped);
+    status = client != NULL
+                 ? platinum_conversations_load_older_messages_native(
+                       &app->conversations, client, &dropped)
+                 : platinum_conversations_load_older_messages(
+                       &app->conversations, bridge, &dropped);
     platinum_application_recover_auth(app, status);
     if (dropped > 0) {
         app->conversations.message_row -= (short)dropped;
@@ -1156,6 +1183,8 @@ void platinum_application_older_messages(platinum_application *app)
 void platinum_application_send_message(platinum_application *app)
 {
     char text[PLATINUM_CONVERSATION_SEND_MAX + 1];
+    char utf8_text[PLATINUM_CONVERSATION_SEND_UTF8_MAX + 1];
+    platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     long length;
     wf_status status;
@@ -1163,8 +1192,10 @@ void platinum_application_send_message(platinum_application *app)
     if (app == NULL || app->conversations.window == NULL)
         return;
 
-    bridge = platinum_session_bridge(&app->session);
-    if (bridge == NULL)
+    /* The native session first; the bridge only when nobody is signed in. */
+    client = platinum_session_client(&app->session);
+    bridge = client != NULL ? NULL : platinum_session_bridge(&app->session);
+    if (client == NULL && bridge == NULL)
         return;
 
     length = platinum_conversations_composer_text(&app->conversations, text,
@@ -1175,7 +1206,16 @@ void platinum_application_send_message(platinum_application *app)
         return;
     }
 
-    status = platinum_conversations_send(&app->conversations, bridge, text);
+    /* The composer holds MacRoman and the wire is UTF-8. */
+    if (platinum_text_macroman_to_utf8(text, utf8_text, sizeof(utf8_text),
+                                       NULL) < 0)
+        return;
+
+    status = client != NULL
+                 ? platinum_conversations_send_native(&app->conversations,
+                                                      client, utf8_text)
+                 : platinum_conversations_send(&app->conversations, bridge,
+                                               utf8_text);
     if (status == WF_OK)
         platinum_conversations_clear_composer(&app->conversations);
     platinum_application_recover_auth(app, status);

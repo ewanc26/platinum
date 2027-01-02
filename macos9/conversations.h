@@ -1,6 +1,7 @@
 #ifndef PLATINUM_CONVERSATIONS_H
 #define PLATINUM_CONVERSATIONS_H
 
+#include "atproto_client.h"
 #include "bridge_client.h"
 #include "scrollbar.h"
 #include "state_panel.h"
@@ -40,9 +41,11 @@ extern "C" {
 #define PLATINUM_MESSAGE_SENDER_NAME_MAX 64
 #define PLATINUM_MESSAGE_SENDER_HANDLE_MAX 64
 
-/* The bridge refuses text over 1000 characters; a message is typed to that
- * limit and no further. */
+/* A message is at most 1000 characters, typed to that limit and no further.
+ * The composer holds MacRoman, and none of it takes more than three bytes of
+ * UTF-8. */
 #define PLATINUM_CONVERSATION_SEND_MAX 1000
+#define PLATINUM_CONVERSATION_SEND_UTF8_MAX (PLATINUM_CONVERSATION_SEND_MAX * 3)
 
 typedef struct platinum_conversation {
     char id[PLATINUM_CONVERSATION_ID_MAX];
@@ -149,6 +152,27 @@ wf_status platinum_conversations_open_selected(
 wf_status platinum_conversations_send(platinum_conversations *conversations,
                                       platinum_bridge_client *bridge,
                                       const char *utf8_text);
+
+/*
+ * The same operations through the Mac's own signed-in session, with no bridge.
+ * WF_ERR_PERMISSION means the app password does not allow direct messages;
+ * the session itself is still good.
+ */
+wf_status platinum_conversations_refresh_native(
+    platinum_conversations *conversations, platinum_atproto_client *client);
+wf_status platinum_conversations_load_older_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    unsigned short *dropped);
+/* Negative `index` chooses the conversation the list's cursor is on. */
+wf_status platinum_conversations_open_selected_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    short index);
+wf_status platinum_conversations_load_older_messages_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    unsigned short *dropped);
+wf_status platinum_conversations_send_native(
+    platinum_conversations *conversations, platinum_atproto_client *client,
+    const char *utf8_text);
 
 OSErr platinum_conversations_open_window(platinum_conversations *conversations);
 void platinum_conversations_close_window(platinum_conversations *conversations);
