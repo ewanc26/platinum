@@ -87,12 +87,16 @@ static void invalidate_gutter(platinum_application *app)
 void platinum_application_avatars_idle(platinum_application *app)
 {
     int loaded;
+    long wait;
 
     /* A fetch holds up input, so none is made while another window is being
      * used. */
     if (app->avatar_http == NULL || FrontWindow() != app->window ||
-        platinum_session_client(&app->session) == NULL ||
-        (long)time(NULL) < app->avatar_resume)
+        platinum_session_client(&app->session) == NULL)
+        return;
+    /* A wait longer than the backoff means the clock was set back. */
+    wait = app->avatar_resume - (long)time(NULL);
+    if (wait > 0 && wait <= AVATAR_BACKOFF_SECONDS)
         return;
     loaded = platinum_avatar_load_one(
         &app->avatars, app->avatar_http,

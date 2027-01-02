@@ -36,8 +36,8 @@ enum {
 /*
  * Fetch and decode at most one avatar that the rows `first` to
  * `first + visible - 1` still want. Every failure is remembered until
- * platinum_avatar_retry_failed. A transport error or a status that is not 4xx
- * also returns OFFLINE, so the caller can wait before the next fetch. This is a
+ * platinum_avatar_retry_failed. A transport error, a 408, a 429 or a status that is not
+ * 4xx also returns OFFLINE, so the caller can wait before the next fetch. This is a
  * network operation: call it from the event loop when it is idle, never from
  * drawing code.
  */
