@@ -52,7 +52,7 @@ loop, 640x480, no decoding on the Mac) rather than ported from the consoles.
 | Muted words | no | yes | implemented (`macos9/application_views.c`) |
 | Who liked or reposted | yes | no | implemented (`macos9/people_feed.c`) |
 | Delete your own post | yes | no | implemented (`macos9/atproto_feed.c`) |
-| Direct messages | no | no | [#98](https://github.com/ewanc26/platinum/issues/98) |
+| Direct messages | no | no | implemented (`macos9/conversations_feed.c`) |
 | Post a thread (multi-post compose) | no | no | [#98](https://github.com/ewanc26/platinum/issues/98) |
 | Video poster and external-media embeds | no | no | [#98](https://github.com/ewanc26/platinum/issues/98) |
 | Open links by QR code | no | no | [#98](https://github.com/ewanc26/platinum/issues/98) |
@@ -62,4 +62,4 @@ loop, 640x480, no decoding on the Mac) rather than ported from the consoles.
 | Auto-update (client, bridge-served, user-confirmed) | no | no | [#48](https://github.com/ewanc26/platinum/issues/48) |
 | Push notifications | no | no | not possible: No push service reaches a homebrew or OS 9 client; Cobalt README "Deliberately not planned". Platinum has no APNs-equivalent and the bridge cannot open a connection to OS 9. |
 
-36 implemented, 11 tracked by an open issue, 1 not possible.
+37 implemented, 10 tracked by an open issue, 1 not possible.

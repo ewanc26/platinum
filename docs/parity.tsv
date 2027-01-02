@@ -43,7 +43,7 @@ mute-block|Mute and block|yes|yes|implemented|macos9/profile_native.c::platinum_
 muted-words|Muted words|no|yes|implemented|macos9/application_views.c::/v1/muted-words
 engagement-lists|Who liked or reposted|yes|no|implemented|macos9/people_feed.c::platinum_people_likes_native
 delete-post|Delete your own post|yes|no|implemented|macos9/atproto_feed.c::platinum_atproto_delete_post
-direct-messages|Direct messages|no|no|issue|#98
+direct-messages|Direct messages|no|no|implemented|macos9/conversations_feed.c::platinum_conversations_send_native
 post-thread|Post a thread (multi-post compose)|no|no|issue|#98
 external-embeds|Video poster and external-media embeds|no|no|issue|#98
 qr-links|Open links by QR code|no|no|issue|#98

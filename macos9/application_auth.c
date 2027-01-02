@@ -4,11 +4,14 @@
 
 #include "application_internal.h"
 
-/* Private messages must not outlive the account that could read them. */
+/* Private messages must not outlive the account that could read them. A
+ * typed draft does, unless the user signed out: a session can expire while a
+ * message is being sent. */
 static void forget_conversations(platinum_application *app)
 {
-    platinum_conversations_close_window(&app->conversations);
-    platinum_conversations_init(&app->conversations);
+    platinum_conversations_forget(&app->conversations);
+    if (app->conversations.window != NULL)
+        InvalRect(&app->conversations.window->portRect);
 }
 
 void platinum_application_open_preferences(
@@ -36,6 +39,10 @@ void platinum_application_sign_out(
     platinum_people_close(&app->people);
     platinum_search_close(&app->search);
     forget_conversations(app);
+    platinum_conversations_clear_composer(&app->conversations);
+    platinum_conversations_set_status(
+        &app->conversations,
+        platinum_screen_state_text(PLATINUM_SCREEN_NEEDS_SIGN_IN));
     platinum_apppw_close(&app->apppw);
     platinum_timeline_init(&app->timeline);
     app->ui.selected_post = 0;

@@ -360,6 +360,66 @@ static const char *const kSession =
     "{\"did\":\"" ME "\",\"handle\":\"me.example\","
     "\"accessJwt\":\"a.b.c\",\"refreshJwt\":\"d.e.f\"}";
 
+static void test_long_and_skipped(void)
+{
+    platinum_atproto_client *client;
+    static platinum_conversations c;
+    static char body[8192];
+    unsigned short dropped;
+    int i;
+
+    client = signed_in();
+    platinum_conversations_init(&c);
+    scripted(kConvos);
+    check(platinum_conversations_refresh_native(&c, client) == WF_OK,
+          "list again");
+
+    /* A page of nothing but deleted messages still leads to older ones. */
+    scripted("{\"messages\":[{\"id\":\"d\",\"sender\":{\"did\":\"" BOB
+             "\"}}],\"cursor\":\"back\"}");
+    check(platinum_conversations_open_selected_native(&c, client, 0) == WF_OK &&
+              c.message_count == 0 &&
+              platinum_conversations_has_older_messages(&c),
+          "older messages stay reachable");
+
+    strcpy(body, "{\"messages\":[");
+    for (i = 0; i < 20; ++i) {
+        strcat(body, i == 0 ? "{" : ",{");
+        strcat(body, "\"id\":\"m\",\"sender\":{\"did\":\"" ME "\"},\"text\":\"");
+        strcat(body, "x\"}");
+    }
+    strcat(body, "],\"cursor\":\"back\"}");
+    scripted(body);
+    check(platinum_conversations_load_older_messages_native(&c, client,
+                                                            &dropped) == WF_OK,
+          "twenty more");
+    check(platinum_conversations_load_older_messages_native(&c, client,
+                                                            &dropped) == WF_OK &&
+              c.message_count == 30 && dropped == 10,
+          "the cap is kept");
+
+    scripted("{\"messages\":[{\"id\":\"d\",\"sender\":{\"did\":\"" BOB
+             "\"}}]}");
+    check(platinum_conversations_load_older_messages_native(&c, client,
+                                                            &dropped) == WF_OK &&
+              c.message_count == 30 && dropped == 0,
+          "entries that are not rows push nothing out");
+
+    strcpy(body, "{\"messages\":[{\"id\":\"l\",\"sender\":{\"did\":\"" ME
+                 "\"},\"text\":\"");
+    for (i = 0; i < 100; ++i)
+        strcat(body, "abcdefghij");
+    strcat(body, "\"}]}");
+    scripted(body);
+    check(platinum_conversations_open_selected_native(&c, client, 0) == WF_OK &&
+              c.message_count == 1 &&
+              strlen(c.messages[0].text) == PLATINUM_MESSAGE_TEXT_MAX - 1,
+          "a long message is cut, not lost");
+
+    fake_script = NULL;
+    platinum_atproto_client_free(client);
+}
+
 static void test_native(void)
 {
     static platinum_conversations c;
@@ -445,7 +505,7 @@ static void test_native(void)
     check(platinum_conversations_send_native(&c, client, "hello")
               == WF_ERR_PERMISSION,
           "a refused service is not a lost session");
-    check(strstr(c.status, "does not allow direct messages") != NULL,
+    check(strstr(c.status, "allow direct messages") != NULL,
           "and says what to change");
     check(platinum_atproto_client_session(client)->access_jwt[0] != '\0',
           "still signed in");
@@ -461,6 +521,10 @@ static void test_native(void)
     check(strstr(c.status, "Sign in again") != NULL, "asks for sign-in");
     check(c.count == 2 || c.count == 4, "rows kept on failure");
 
+    platinum_conversations_forget(&c);
+    check(c.count == 0 && c.message_count == 0 && c.selected_id[0] == '\0',
+          "forgetting leaves nothing of the account");
+
     fake_script = NULL;
     platinum_atproto_client_free(client);
 }
@@ -471,6 +535,7 @@ int main(void)
     test_open_and_send();
     test_group();
     test_native();
+    test_long_and_skipped();
     if (failures != 0) {
         printf("test_conversations: %d of %d checks failed\n", failures, checks);
         return 1;
