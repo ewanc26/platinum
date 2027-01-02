@@ -107,6 +107,13 @@ set(PLATINUM_SOURCES
     wraptext.c
 )
 
+# PowerPC needs a bigger partition than Retro68's 1 MB default (ADR 0014).
+# 68k is unmeasured and keeps the default.
+set(PLATINUM_PARTITION_RESOURCES "")
+if(CMAKE_SYSTEM_NAME MATCHES "RetroPPC")
+    set(PLATINUM_PARTITION_RESOURCES resources/size.r)
+endif()
+
 # Wolfram's public headers (wolfram/xrpc.h, wolfram/macos9_tls.h) are needed
 # at compile time; the transport itself is a separate build.
 set(WOLFRAM_INCLUDE_DIR "" CACHE PATH "Wolfram checkout's include/ directory")
@@ -120,6 +127,7 @@ add_application(Platinum
     CREATOR "PTLM"
     ${PLATINUM_SOURCES}
     resources/icon.r
+    ${PLATINUM_PARTITION_RESOURCES}
 )
 
 target_include_directories(Platinum PRIVATE
@@ -205,6 +213,7 @@ if(PLATINUM_BUILD_EMU AND CMAKE_SYSTEM_NAME MATCHES "RetroPPC")
         ${PLATINUM_GUEST_DIR}/canned.c
         test/wolfram_stub.c
         resources/icon.r
+        ${PLATINUM_PARTITION_RESOURCES}
     )
     target_include_directories(PlatinumEmu PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
