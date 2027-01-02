@@ -125,7 +125,10 @@ append_item(char *body, size_t cap, size_t *len, const platinum_notification *it
         append_key_string(body, cap, len, "indexedAt", item->indexed_at) != 0) {
         return -1;
     }
-    return append_raw(body, cap, len, item->is_read ? ",\"isRead\":true" : ",\"isRead\":false");
+    if (append_raw(body, cap, len, item->is_read ? ",\"isRead\":true" : ",\"isRead\":false") != 0) {
+        return -1;
+    }
+    return append_raw(body, cap, len, "}");
 }
 
 int
