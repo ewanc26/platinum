@@ -117,6 +117,9 @@ void platinum_application_reply(platinum_application *app);
 void platinum_application_delete_post(platinum_application *app);
 void platinum_application_new_post(platinum_application *app);
 void platinum_application_close_compose(platinum_application *app, int sent);
+/* Close the window if it is one of ours other than the main one; 0 if not. */
+int platinum_application_close_window(platinum_application *app,
+                                      WindowPtr window);
 void platinum_application_quote(platinum_application *app);
 void platinum_application_engage(platinum_application *app, int repost);
 void platinum_application_post_status(platinum_application *app, wf_status status);
