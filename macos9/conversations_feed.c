@@ -26,6 +26,7 @@ static void conversations_copy(char *destination,
                                const char *name)
 {
     char utf8[PLATINUM_TEXT_UTF8_CAPACITY];
+    char whole[PLATINUM_TEXT_UTF8_CAPACITY];
     long length;
 
     if (destination == NULL || capacity <= 0)
@@ -36,9 +37,15 @@ static void conversations_copy(char *destination,
         != WF_OK)
         return;
 
-    length = platinum_text_utf8_to_macroman(utf8, destination, capacity, NULL);
+    /* The conversion refuses a short buffer rather than cutting, and MacRoman
+     * is never longer than its UTF-8, so convert whole and then cut. */
+    length = platinum_text_utf8_to_macroman(utf8, whole, sizeof(whole), NULL);
     if (length < 0)
-        destination[0] = '\0';
+        return;
+    if (length > capacity - 1)
+        length = capacity - 1;
+    memcpy(destination, whole, (size_t)length);
+    destination[length] = '\0';
 }
 
 /*
@@ -383,7 +390,7 @@ static void conversations_failed(platinum_conversations *conversations,
     else if (status == WF_ERR_PERMISSION)
         conversations_status(
             conversations,
-            "This app password does not allow direct messages.");
+            "Chat refused. Does the app password allow direct messages?");
     else
         conversations_status(conversations, otherwise);
 }
@@ -398,8 +405,7 @@ int platinum_conversations_has_older_messages(
     const platinum_conversations *conversations)
 {
     return conversations != NULL && conversations->selected_id[0] != '\0' &&
-           conversations->message_cursor[0] != '\0' &&
-           conversations->message_count > 0;
+           conversations->message_cursor[0] != '\0';
 }
 
 static int conversations_index_of(const platinum_conversations *conversations,
@@ -432,6 +438,24 @@ void platinum_conversations_close_conversation(
     conversations_status(conversations, "Choose a conversation from the list.");
 }
 
+void platinum_conversations_forget(platinum_conversations *conversations)
+{
+    if (conversations == NULL)
+        return;
+
+    memset(conversations->items, 0, sizeof(conversations->items));
+    memset(conversations->messages, 0, sizeof(conversations->messages));
+    conversations->count = 0;
+    conversations->message_count = 0;
+    conversations->list_row = 0;
+    conversations->message_row = 0;
+    conversations->list_cursor[0] = '\0';
+    conversations->message_cursor[0] = '\0';
+    conversations->selected_id[0] = '\0';
+    conversations->selected_name[0] = '\0';
+    conversations->native_refused = 0;
+}
+
 void platinum_conversations_init(platinum_conversations *conversations)
 {
     if (conversations == NULL)
@@ -451,6 +475,8 @@ static wf_status conversations_fetch_list(
     platinum_json items;
     platinum_json value;
     platinum_conversation *row;
+    static platinum_conversation probe;
+    long usable;
     long available;
     long index;
     long drop;
@@ -515,7 +541,19 @@ static wf_status conversations_fetch_list(
         conversations->count = 0;
         conversations->list_row = 0;
     }
-    drop = (long)conversations->count + available - PLATINUM_CONVERSATIONS_MAX;
+    /* Only entries that become rows may push older rows out. */
+    usable = 0;
+    for (index = 0; index < available; ++index) {
+        if (platinum_json_element(items, index, &value) != WF_OK)
+            continue;
+        parsed = client != NULL
+                     ? conversation_parse_native(&probe, value,
+                                                 conversations_viewer(client))
+                     : conversation_parse(&probe, value);
+        if (parsed)
+            ++usable;
+    }
+    drop = (long)conversations->count + usable - PLATINUM_CONVERSATIONS_MAX;
     if (drop > (long)conversations->count)
         drop = (long)conversations->count;
     if (drop > 0) {
@@ -628,6 +666,8 @@ static wf_status conversations_fetch_messages(
     platinum_json items;
     platinum_json value;
     platinum_message *row;
+    static platinum_message probe;
+    long usable;
     int parsed;
     long available;
     long index;
@@ -702,7 +742,18 @@ static wf_status conversations_fetch_messages(
         conversations->message_count = 0;
         conversations->message_row = 0;
     }
-    drop = (long)conversations->message_count + available - PLATINUM_MESSAGES_MAX;
+    usable = 0;
+    for (index = 0; index < available; ++index) {
+        if (platinum_json_element(items, index, &value) != WF_OK)
+            continue;
+        parsed = client != NULL
+                     ? message_parse_native(&probe, value, root,
+                                            conversations_viewer(client))
+                     : message_parse(&probe, value);
+        if (parsed)
+            ++usable;
+    }
+    drop = (long)conversations->message_count + usable - PLATINUM_MESSAGES_MAX;
     if (drop > (long)conversations->message_count)
         drop = (long)conversations->message_count;
     if (drop > 0) {
@@ -738,7 +789,11 @@ static wf_status conversations_fetch_messages(
     conversations->loading = 0;
 
     if (conversations->message_count == 0)
-        conversations_status(conversations, "No messages yet. Type one below.");
+        conversations_status(
+            conversations,
+            conversations->message_cursor[0] != '\0'
+                ? "Nothing to show here. Older loads more."
+                : "No messages yet. Type one below.");
     else
         conversations_status(conversations,
                              "Return opens a conversation. Command-R refreshes.");
