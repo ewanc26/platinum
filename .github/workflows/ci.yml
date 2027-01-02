@@ -510,10 +510,18 @@ jobs:
       - name: Build for PowerPC
         run: tools/build-macos9.sh ppc
 
-      - name: Check the fixture application was built
+      - name: Check the PowerPC build is a real PEF application
         run: |
           ls build-macos9-ppc
+          test -f build-macos9-ppc/Platinum.bin
           test -f build-macos9-ppc/PlatinumFixture.bin
+          for pef in \
+            build-macos9-ppc/Platinum.pef \
+            build-macos9-ppc/PlatinumFixture.pef
+          do
+            test -f "$pef"
+            test "$(head -c 12 "$pef")" = "Joy!peffpwpc"
+          done
 
   # The native bridge under native/ is C, not the TypeScript service the bridge
   # job runs, and no other job compiles it: without this one a change to a
