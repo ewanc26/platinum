@@ -1,5 +1,6 @@
 #include "notifications.h"
 #include "drawutil.h"
+#include "wraptext.h"
 #include "scrollbar.h"
 
 #include <Quickdraw.h>
@@ -115,14 +116,9 @@ static void notifications_draw_row(platinum_notifications *notifications,
     item = &notifications->items[index];
     top = 36 + (row * 46);
 
-    MoveTo(12, top);
-    platinum_draw_text(item->author, 12, top);
-
-    MoveTo(120, top);
-    platinum_draw_text(item->handle, 120, top);
-
-    MoveTo(230, top);
-    platinum_draw_text(item->reason, 230, top);
+    platinum_draw_wrapped(item->author, 12, top, 102, 14, 1);
+    platinum_draw_wrapped(item->handle, 120, top, 104, 14, 1);
+    platinum_draw_wrapped(item->reason, 230, top, 214, 14, 1);
 
     MoveTo(450, top);
     platinum_draw_text(item->time, 450, top);
@@ -194,8 +190,10 @@ void platinum_notifications_draw(platinum_notifications *notifications)
     }
 
     if (notifications->status[0] != '\0')
-        platinum_draw_text(notifications->status, 12,
-                           notifications->window->portRect.bottom - 48);
+        platinum_draw_wrapped(
+            notifications->status, 12,
+            (short)(notifications->window->portRect.bottom - 48),
+            (short)(notifications->window->portRect.right - 24), 14, 1);
     if (notifications->capped)
         platinum_draw_text("Showing the newest 40 notifications.", 12,
                            notifications->window->portRect.bottom - 64);

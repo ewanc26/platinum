@@ -76,6 +76,8 @@ void platinum_profile_draw(platinum_profile *profile)
     GrafPtr old_port;
     Rect close_rect;
     char counts[96];
+    short width;
+    short y;
 
     if (profile == NULL || profile->window == NULL)
         return;
@@ -98,43 +100,58 @@ void platinum_profile_draw(platinum_profile *profile)
         return;
     }
 
-    if (profile->display_name[0] != '\0')
-        platinum_draw_text(profile->display_name, 16, 28);
-    else
-        platinum_draw_text(profile->handle, 16, 28);
-
-    if (profile->handle[0] != '\0')
-        platinum_draw_text(profile->handle, 16, 48);
-
+    /* One running baseline, so no two lines can land on each other and
+     * optional lines leave no gap. */
+    width = (short)(profile->window->portRect.right -
+                    profile->window->portRect.left - 32);
+    y = 28;
+    if (profile->display_name[0] != '\0') {
+        platinum_draw_wrapped(profile->display_name, 16, y, width, 14, 1);
+        y += 18;
+    }
+    if (profile->handle[0] != '\0') {
+        platinum_draw_wrapped(profile->handle, 16, y, width, 14, 1);
+        y += 24;
+    }
     if (profile->description[0] != '\0')
-        platinum_draw_text(profile->description, 16, 76);
-
-    if (profile->status[0] != '\0')
-        platinum_draw_text(profile->status, 16, 104);
+        y += (short)(14 * platinum_draw_wrapped(profile->description, 16, y,
+                                                width, 14, 3) + 6);
+    if (profile->status[0] != '\0') {
+        platinum_draw_wrapped(profile->status, 16, y, width, 14, 1);
+        y += 20;
+    }
 
     sprintf(counts, "Followers: %ld   Following: %ld   Posts: %ld",
             profile->followers_count,
             profile->follows_count,
             profile->posts_count);
-    platinum_draw_text(counts, 16, 136);
+    platinum_draw_text(counts, 16, y);
+    y += 22;
 
     /* Relationship in words, never by colour. */
     if (profile->other) {
         platinum_draw_text(profile->following ? "You follow them." : "You do not follow them.",
-                     16, 160);
-        if (profile->followed_by)
-            platinum_draw_text("They follow you.", 16, 176);
-        if (profile->muted)
-            platinum_draw_text("You have muted them.", 16, 190);
-        if (profile->blocking)
-            platinum_draw_text("You have blocked them.", 16, 190);
+                     16, y);
+        y += 16;
+        if (profile->followed_by) {
+            platinum_draw_text("They follow you.", 16, y);
+            y += 16;
+        }
+        if (profile->muted) {
+            platinum_draw_text("You have muted them.", 16, y);
+            y += 16;
+        }
+        if (profile->blocking) {
+            platinum_draw_text("You have blocked them.", 16, y);
+            y += 16;
+        }
     }
 
     if (profile->has_pinned) {
-        platinum_draw_text("Pinned post:", 16, 204);
-        platinum_draw_wrapped(
-            profile->pinned.text, 16, 220,
-            (short)(profile->window->portRect.right - 32), 14, 2);
+        y += 6;
+        platinum_draw_text("Pinned post:", 16, y);
+        platinum_draw_wrapped(profile->pinned.text, 16, (short)(y + 16),
+                              width, 14, 2);
     }
 
     profile_close_rect(profile, &close_rect);
@@ -176,29 +193,20 @@ int platinum_profile_handle_event(platinum_profile *profile,
                 return PLATINUM_PROFILE_CLOSE;
 
             if (profile->panel.kind != PLATINUM_PANEL_NONE) {
-                platinum_panel_rects panel_rects;
-                char lines[PLATINUM_PANEL_LINES][PLATINUM_PANEL_LINE_MAX];
                 Rect content;
-                short count;
+                int action;
 
                 content = profile->window->portRect;
                 content.left += 8;
                 content.right -= 8;
                 content.top += 8;
                 content.bottom -= 44;
-                count = platinum_panel_wrap(profile->panel.message, 48, lines,
-                                            PLATINUM_PANEL_LINES);
-                platinum_panel_rects_compute(
-                    &content, count,
-                    profile->panel.action != PLATINUM_PANEL_ACTION_NONE,
-                    &panel_rects);
-                if (panel_rects.button_visible &&
-                    PtInRect(where, &panel_rects.button)) {
-                    if (profile->panel.action == PLATINUM_PANEL_ACTION_SIGN_IN)
-                        return PLATINUM_PROFILE_SIGN_IN;
-                    if (profile->panel.action == PLATINUM_PANEL_ACTION_PAIR_BRIDGE)
-                        return PLATINUM_PROFILE_PAIR;
-                }
+                action = platinum_panel_action_at(&content, &profile->panel,
+                                                  where);
+                if (action == PLATINUM_PANEL_ACTION_SIGN_IN)
+                    return PLATINUM_PROFILE_SIGN_IN;
+                if (action == PLATINUM_PANEL_ACTION_PAIR_BRIDGE)
+                    return PLATINUM_PROFILE_PAIR;
             }
             return PLATINUM_PROFILE_NONE;
 

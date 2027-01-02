@@ -161,17 +161,17 @@ static void test_mouse(void)
     fill(&timeline, 10, 1);
     platinum_ui_state_init(&state);
 
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(96, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(98, 10));
     check(action == PLATINUM_UI_ACTION_REFRESH, "Refresh starts at its left edge");
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(95, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(97, 10));
     check(action == PLATINUM_UI_ACTION_NONE, "one point left of Refresh is not Refresh");
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(181, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(175, 10));
     check(action == PLATINUM_UI_ACTION_REFRESH, "Refresh includes its last point");
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(182, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(176, 10));
     check(action == PLATINUM_UI_ACTION_NONE, "the gap after Refresh does nothing");
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(190, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(184, 10));
     check(action == PLATINUM_UI_ACTION_COMPOSE, "Post... starts at its left edge");
-    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(189, 10));
+    action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(183, 10));
     check(action == PLATINUM_UI_ACTION_NONE, "one point left of Post... is not Post...");
     action = platinum_ui_handle_mouse(&layout, &state, &session, &timeline, point(10, 31));
     check(action == PLATINUM_UI_ACTION_NONE && state.navigation == 0,
@@ -448,6 +448,55 @@ static void test_avatar_rows(void)
           "an overlong word is split at the row");
 }
 
+/* The strip's click areas are the buttons it draws, the rows' columns do not
+ * run into each other, and selecting a post moves no text. */
+static void test_toolbar_and_columns(void)
+{
+    static platinum_timeline timeline;
+    static WindowRecord window;
+    platinum_ui_layout layout;
+    platinum_ui_state state;
+    platinum_session signed_in;
+    int at;
+    short y;
+
+    memset(&signed_in, 0, sizeof(signed_in));
+    signed_in.client = (platinum_atproto_client *)&window;
+    SetRect(&window.portRect, 0, 0, 640, 480);
+    layout_for(&layout, 640, 480);
+    fill(&timeline, 1, 0);
+    platinum_ui_state_init(&state);
+    y = (short)(layout.toolbar.top + 10);
+
+    check(platinum_ui_handle_mouse(&layout, &state, &signed_in, &timeline,
+                                   point(184, y)) == PLATINUM_UI_ACTION_COMPOSE,
+          "Post composes from its left edge");
+    check(platinum_ui_handle_mouse(&layout, &state, &signed_in, &timeline,
+                                   point(300, y)) == PLATINUM_UI_ACTION_NONE,
+          "the empty strip beside Post does nothing");
+    check(platinum_ui_handle_mouse(&layout, &state, &signed_in, &timeline,
+                                   point(98, y)) == PLATINUM_UI_ACTION_REFRESH,
+          "Refresh works from its left edge");
+
+    layout.detail.top = layout.detail.bottom;
+    memset(timeline.posts[0].author, 'a', 40);
+    timeline.posts[0].author[40] = '\0';
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    at = drawn(timeline.posts[0].author);
+    check(at >= 0 && stub_text_length[at] * 7 < 112,
+          "a long name stops before the handle");
+    y = at >= 0 ? stub_text_y[at] : 0;
+
+    state.selected_post = 1;
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    at = drawn(timeline.posts[0].author);
+    check(at >= 0 && stub_text_y[at] == y &&
+              stub_text_x[at] == layout.timeline.left + 8,
+          "selecting a post moves no text");
+}
+
 /*
  * What the timeline rows drew at `x` rebuilds the post from its start, each
  * line within the row, nothing skipped but the spaces it broke at. Returns the
@@ -588,6 +637,7 @@ static void test_wrapped_rows(void)
 int main(void)
 {
     test_avatar_rows();
+    test_toolbar_and_columns();
     test_wrapped_rows();
     test_layout();
     test_mouse();

@@ -17,7 +17,6 @@ static unsigned char kNotifications[] = {
     13, 'N', 'o', 't', 'i', 'f', 'i', 'c', 'a', 't', 'i', 'o', 'n', 's'
 };
 static unsigned char kProfile[] = { 7, 'P', 'r', 'o', 'f', 'i', 'l', 'e' };
-static unsigned char kTimeline[] = { 8, 'T', 'i', 'm', 'e', 'l', 'i', 'n', 'e' };
 static unsigned char kRefresh[] = { 7, 'R', 'e', 'f', 'r', 'e', 's', 'h' };
 static unsigned char kPost[] = { 7, 'P', 'o', 's', 't', '.', '.', '.' };
 static unsigned char kSelected[] = {
@@ -55,6 +54,23 @@ static void platinum_ui_button(const Rect *bounds, StringPtr title)
     MoveTo(bounds->left + (short)((bounds->right - bounds->left - text_width) / 2),
            baseline);
     DrawString(title);
+}
+
+/* The strip's buttons, shared by drawing and hit-testing so they cannot drift:
+ * Home, Refresh and Post, left to right. */
+static Rect platinum_ui_toolbar_button(const platinum_ui_layout *layout,
+                                       short index)
+{
+    static const short left[3] = { 8, 98, 184 };
+    static const short width[3] = { 82, 78, 62 };
+    Rect button;
+
+    button = layout->toolbar;
+    button.left = (short)(layout->toolbar.left + left[index]);
+    button.right = (short)(button.left + width[index]);
+    button.top = (short)(layout->toolbar.top + 5);
+    button.bottom = (short)(button.top + 20);
+    return button;
 }
 
 static void platinum_ui_draw_focus(const Rect *rect)
@@ -194,6 +210,8 @@ static void platinum_ui_draw_post(WindowPtr window,
     Rect row;
     short top;
     short text_left;
+    short handle_left;
+    short time_left;
     Rect avatar;
 
     top = layout->timeline.top + 6 +
@@ -209,9 +227,10 @@ static void platinum_ui_draw_post(WindowPtr window,
         InsetRect(&row, 2, 2);
     }
 
-    text_left = row.left + 8;
+    /* Everything is placed from the unselected row, so selecting a post only
+     * draws the frame: no text moves and no line breaks change. */
+    text_left = (short)(layout->timeline.left + 8);
     if (state->draw_avatar != NULL) {
-        /* Placed from the unselected row, so selecting does not move it. */
         SetRect(&avatar, layout->timeline.left + 6, top + 8,
                 layout->timeline.left + 38, top + 40);
         state->draw_avatar(state->avatar_userdata, post->media.avatar, window,
@@ -219,17 +238,21 @@ static void platinum_ui_draw_post(WindowPtr window,
         text_left += 38;
     }
 
-    MoveTo(text_left, row.top + 14);
-    platinum_ui_text(post->author);
+    /* Name, handle and time each keep to their own column. */
+    time_left = (short)(layout->timeline.right - 48);
+    handle_left = (short)(text_left + 112);
+    platinum_draw_wrapped(post->author, text_left, (short)(top + 14),
+                          (short)((time_left < handle_left ? time_left
+                                                           : handle_left) -
+                                  text_left - 6),
+                          12, 1);
+    if (time_left - handle_left > 24)
+        platinum_draw_wrapped(post->handle, handle_left, (short)(top + 14),
+                              (short)(time_left - handle_left - 6), 12, 1);
 
-    MoveTo(text_left + 112, row.top + 14);
-    platinum_ui_text(post->handle);
-
-    MoveTo(row.right - 60, row.top + 14);
+    MoveTo(time_left, (short)(top + 14));
     platinum_ui_text(post->time);
 
-    /* Placed from the unselected row, so selecting does not push the third
-     * line into the frame or change where the lines break. */
     platinum_draw_wrapped(
         post->text, text_left, (short)(top + 31),
         (short)(layout->timeline.right - layout->timeline.left - 16 -
@@ -262,11 +285,15 @@ static void platinum_ui_draw_detail(WindowPtr window,
 
     post = &posts[state->selected_post];
 
-    MoveTo(layout->detail.left + 12, layout->detail.top + 20);
-    platinum_ui_text(post->author);
-
-    MoveTo(layout->detail.left + 12, layout->detail.top + 36);
-    platinum_ui_text(post->handle);
+    /* The name and handle stop short of the More... button. */
+    platinum_draw_wrapped(
+        post->author, (short)(layout->detail.left + 12),
+        (short)(layout->detail.top + 20),
+        (short)(layout->detail.right - layout->detail.left - 100), 14, 1);
+    platinum_draw_wrapped(
+        post->handle, (short)(layout->detail.left + 12),
+        (short)(layout->detail.top + 36),
+        (short)(layout->detail.right - layout->detail.left - 100), 14, 1);
 
     /* As many lines as leave room for the counts under them. */
     lines = (short)((layout->detail.bottom - layout->detail.top - 62) / 14);
@@ -352,21 +379,15 @@ void platinum_ui_draw(WindowPtr window,
     TextFont(systemFont);
     TextSize(12);
 
-    button = layout->toolbar;
-    button.left += 8;
-    button.top += 5;
-    button.right = button.left + 82;
-    button.bottom = button.top + 20;
+    button = platinum_ui_toolbar_button(layout, 0);
     platinum_ui_button(&button, kHome);
 
-    button.left = button.right + 8;
-    button.right = button.left + 78;
+    button = platinum_ui_toolbar_button(layout, 1);
     platinum_ui_button(&button, kRefresh);
     if (state->focus == 1)
         platinum_ui_draw_focus(&button);
 
-    button.left = button.right + 8;
-    button.right = button.left + 62;
+    button = platinum_ui_toolbar_button(layout, 2);
     platinum_ui_button(&button, kPost);
     if (state->focus == 2)
         platinum_ui_draw_focus(&button);
@@ -409,9 +430,6 @@ void platinum_ui_draw(WindowPtr window,
                 platinum_ui_draw_focus(&rects.button);
         }
     } else {
-        MoveTo(layout->timeline.left + 12, layout->timeline.top + 18);
-        DrawString(kTimeline);
-
         first = state->scroll_row;
         visible = (layout->timeline.bottom - layout->timeline.top - 24) / 64;
         if (visible < 1)
@@ -423,14 +441,18 @@ void platinum_ui_draw(WindowPtr window,
             platinum_ui_draw_post(window, layout, state, &posts[index], index);
         }
 
+        /* One line under the rows: a status wins over the cap notice. */
         status = platinum_timeline_status(timeline);
-        if (count != 0 && status != NULL && status[0] != '\0')
-            platinum_draw_text(status, layout->timeline.left + 12,
-                               layout->timeline.bottom - 6);
-        if (timeline->capped)
-            platinum_draw_text(
-                "Showing 40 posts; older pages replace the newest.",
-                layout->timeline.left + 12, layout->timeline.bottom - 22);
+        if (count == 0 || status == NULL || status[0] == '\0')
+            status = timeline->capped
+                         ? "Showing 40 posts; older pages replace the newest."
+                         : NULL;
+        if (status != NULL)
+            platinum_draw_wrapped(
+                status, (short)(layout->timeline.left + 12),
+                (short)(layout->timeline.bottom - 6),
+                (short)(layout->timeline.right - layout->timeline.left - 24),
+                12, 1);
     }
 
     if (layout->detail.top < layout->detail.bottom) {
@@ -466,11 +488,14 @@ int platinum_ui_handle_mouse(const platinum_ui_layout *layout,
     panel_content = platinum_ui_panel_content(layout);
 
     if (PtInRect(where, &layout->toolbar)) {
-        if (where.h >= layout->toolbar.left + 96 &&
-            where.h < layout->toolbar.left + 182)
+        Rect button;
+
+        button = platinum_ui_toolbar_button(layout, 1);
+        if (PtInRect(where, &button))
             return PLATINUM_UI_ACTION_REFRESH;
 
-        if (where.h >= layout->toolbar.left + 190)
+        button = platinum_ui_toolbar_button(layout, 2);
+        if (PtInRect(where, &button))
             return PLATINUM_UI_ACTION_COMPOSE;
     }
 
