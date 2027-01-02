@@ -27,11 +27,19 @@ typedef void *(*platinum_avatar_decode_fn)(void *userdata,
                                            const unsigned char *bytes,
                                            long length);
 
+enum {
+    PLATINUM_AVATAR_LOAD_OFFLINE = -1, /* the request did not get an answer */
+    PLATINUM_AVATAR_LOAD_NOTHING = 0,
+    PLATINUM_AVATAR_LOAD_READY = 1     /* a picture is ready: redraw */
+};
+
 /*
  * Fetch and decode at most one avatar that the rows `first` to
- * `first + visible - 1` still want. Returns 1 when a picture became ready, so
- * the caller should redraw. This is a network operation: call it from the event
- * loop when it is idle, never from drawing code.
+ * `first + visible - 1` still want. A 4xx answer or a picture that does not
+ * decode is remembered as failed. A transport error or any other status is not,
+ * and returns OFFLINE so the caller can wait before asking again. This is a
+ * network operation: call it from the event loop when it is idle, never from
+ * drawing code.
  */
 int platinum_avatar_load_one(platinum_avatar_cache *cache,
                              wf_xrpc_client *http,

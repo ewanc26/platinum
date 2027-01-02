@@ -120,6 +120,7 @@ void platinum_application_refresh_timeline(platinum_application *app)
 
     app->ui.scroll_row = 0;
     app->ui.selected_post = 0;
+    platinum_application_avatars_retry(app);
     status = client != NULL
                  ? platinum_timeline_refresh_native(&app->timeline, client)
                  : platinum_timeline_refresh(&app->timeline, bridge);

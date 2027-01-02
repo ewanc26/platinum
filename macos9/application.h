@@ -57,6 +57,7 @@ typedef struct platinum_application {
     platinum_qt quicktime;
     platinum_avatar_cache avatars;
     wf_xrpc_client *avatar_http; /* NULL when no avatars can be shown */
+    long avatar_resume;          /* no fetch before this time(), after a failure */
 } platinum_application;
 
 OSErr platinum_application_init(platinum_application *app);

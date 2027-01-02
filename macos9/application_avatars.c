@@ -6,7 +6,12 @@
 
 #include "application_internal.h"
 
+#include <time.h>
+
 #include "avatar_load.h"
+
+/* How long to leave the network alone after a request gets no answer. */
+#define AVATAR_BACKOFF_SECONDS 60
 
 static void release_picture(void *picture)
 {
@@ -36,6 +41,7 @@ void platinum_application_avatars_init(platinum_application *app)
 {
     platinum_avatar_cache_init(&app->avatars, release_picture);
     app->avatar_http = NULL;
+    app->avatar_resume = 0;
     if (platinum_qt_load(&app->quicktime))
         app->avatar_http = wf_xrpc_client_new("https://cdn.bsky.app");
 }
@@ -58,17 +64,44 @@ void platinum_application_avatars_bind(platinum_application *app)
     app->ui.avatar_userdata = app;
 }
 
+void platinum_application_avatars_retry(platinum_application *app)
+{
+    platinum_avatar_retry_failed(&app->avatars);
+    app->avatar_resume = 0;
+}
+
+/* Redraw only the avatar column, so the rest of the window does not flash. */
+static void invalidate_gutter(platinum_application *app)
+{
+    GrafPtr old_port;
+    Rect gutter;
+
+    gutter = app->layout.timeline;
+    gutter.right = gutter.left + PLATINUM_AVATAR_WIDTH + 8;
+    GetPort(&old_port);
+    SetPort((GrafPtr)app->window);
+    InvalRect(&gutter);
+    SetPort(old_port);
+}
+
 void platinum_application_avatars_idle(platinum_application *app)
 {
-    if (app->avatar_http == NULL ||
-        platinum_session_client(&app->session) == NULL)
+    int loaded;
+
+    /* A fetch holds up input, so none is made while another window is being
+     * used. */
+    if (app->avatar_http == NULL || FrontWindow() != app->window ||
+        platinum_session_client(&app->session) == NULL ||
+        (long)time(NULL) < app->avatar_resume)
         return;
-    if (platinum_avatar_load_one(
-            &app->avatars, app->avatar_http,
-            platinum_timeline_posts(&app->timeline),
-            (long)platinum_timeline_post_count(&app->timeline),
-            app->ui.scroll_row,
-            platinum_application_timeline_visible_rows(app), decode_avatar,
-            app))
-        platinum_application_invalidate(app);
+    loaded = platinum_avatar_load_one(
+        &app->avatars, app->avatar_http,
+        platinum_timeline_posts(&app->timeline),
+        (long)platinum_timeline_post_count(&app->timeline),
+        app->ui.scroll_row,
+        platinum_application_timeline_visible_rows(app), decode_avatar, app);
+    if (loaded == PLATINUM_AVATAR_LOAD_READY)
+        invalidate_gutter(app);
+    else if (loaded == PLATINUM_AVATAR_LOAD_OFFLINE)
+        app->avatar_resume = (long)time(NULL) + AVATAR_BACKOFF_SECONDS;
 }
