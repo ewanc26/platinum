@@ -43,8 +43,9 @@ list, one conversation's messages, sending a message, actor search, the actor gr
 (follows and followers), post likes and reposts, the author feed, and the saved feed and
 list names, the posts of a saved feed and the members of a list, the whole thread
 around a post, the muted-word list and its edits, post search, like and repost, follow,
-mute and block, and post delete. Every route the Mac calls is now served by a live
-Wolfram call; the bridge no longer has a stubbed route family.
+mute and block, and post delete. No route family is stubbed. `POST /v1/thread/mute` and four
+`/v1/profile` fields are still missing: see
+[the removal plan](architecture/node-bridge-removal.md).
 
 The writes keep api.ts's decisions. Like, repost, follow, mute and block read the
 viewer state first (getPosts for a post, getProfile for an account) and write only
@@ -80,6 +81,9 @@ can be revisited.
   TLS cannot be added on the Mac's side. For access from outside the LAN, the operator
   puts the bridge behind a VPN; the bridge does not ship a tunnel. Recorded in
   `docs/BRIDGE_PROTOCOL.md`.
+  Correction, from reading the transport source and not yet run: PowerPC Macs do
+  speak TLS, and Wolfram's Mac OS 9 transport starts it even for an `http://` URL.
+  See [the removal plan](architecture/node-bridge-removal.md#the-mac-to-bridge-link).
 - **#75, upstream OAuth.** The native bridge uses the shared hosted Wolfram OAuth
   node at `https://oauth.croft.click`, the same node as Cobalt and Indigo, so the Mac
   never receives a PDS password, OAuth refresh token or DPoP key. The node keeps
