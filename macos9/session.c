@@ -259,6 +259,18 @@ platinum_bridge_client *platinum_session_bridge(platinum_session *session)
     return session->bridge;
 }
 
+platinum_bridge_client *platinum_session_bridge_same_account(
+    platinum_session *session)
+{
+    const platinum_atproto_session *account;
+
+    account = platinum_session_native_account(session);
+    if (account == NULL || strcmp(session->config.did, account->did) != 0)
+        return NULL;
+
+    return session->bridge;
+}
+
 platinum_atproto_client *platinum_session_client(platinum_session *session)
 {
     if (session == NULL)
