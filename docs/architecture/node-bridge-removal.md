@@ -29,10 +29,11 @@ Run on a macOS host, against Wolfram v0.57.0 built from its tag:
   `test_notifications_live` (20), `test_conversations` (55), `test_auth` (43):
   passed.
 - `test_server` (15 of 187 checks failed), `test_image_cdn` (3 of 11) and
-  `test_profile_live` (2 of 18): failed. The logs show connections to port 0 and
-  a failed `port > 0` check, so the likely cause is libmicrohttpd on this Mac not
-  reporting its ephemeral port. That was not confirmed. The Linux CI run on
-  `main` passes `test_server` (188 checks); it does not run the other two.
+  `test_profile_live` (2 of 18): failed. The cause is confirmed: Homebrew's
+  libmicrohttpd 1.0.11 reports port 0 for ephemeral binds, so the mock PDS is
+  reached at `127.0.0.1:0` and the `port > 0` check fails. The same three suites
+  pass on Linux in a container built from the `native-bridge` CI steps:
+  `test_server` (188 checks), `test_image_cdn` (11), `test_profile_live` (18).
 - A strict C89 syntax check with clang of Wolfram's `pairing.c`,
   `oauth_pairing.h` and `image.c`.
 
@@ -219,9 +220,11 @@ Before the cutover:
    test.
 2. Make the tests gate: add `test_profile_live`, `test_publish_live`,
    `test_image_source_wolfram`, `test_timeline_live`,
-   `test_notifications_live`, `test_image_cdn` and `test_auth` to the
-   `native-bridge` CI job. It runs only three live suites now. Add success tests
-   for app-password login and node pairing.
+   `test_notifications_live` and `test_image_cdn` to the `native-bridge` CI job.
+   `test_auth` is done: it did not compile on Linux (`mkdtemp`) and was not in
+   CI; it now builds and passes on Linux and macOS and runs in the job. The job
+   runs four live suites now. Add success tests for app-password
+   login and node pairing.
 3. Settle sign-in (#75) and the link (#119).
 4. Decide how existing installations move. Node keeps `installations.json`; the C
    bridge keeps `tokens.txt`. Without a converter, every Mac pairs again.
