@@ -36,6 +36,7 @@ FindWindow|INTEGER|Point;WindowPtr*
 FlushEvents|void|INTEGER;INTEGER
 FrameRect|void|const Rect*
 FrameRgn|void|RgnHandle
+FrameRoundRect|void|const Rect*;INTEGER;INTEGER
 FreeMem|int32_t|
 FrontWindow|WindowPtr|
 GetCTSeed|LONGINT|

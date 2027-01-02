@@ -17,7 +17,7 @@ void platinum_draw_button(const Rect *bounds, StringPtr title)
     long width;
     short baseline;
 
-    FrameRect(bounds);
+    FrameRoundRect(bounds, 10, 10);
     width = StringWidth(title);
     baseline = bounds->top + 14;
     MoveTo(bounds->left + (short)((bounds->right - bounds->left - width) / 2),
