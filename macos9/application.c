@@ -337,6 +337,20 @@ static void handle_main_action(platinum_application *app, int action)
         (void)platinum_application_open_apppw(app);
     } else if (action == PLATINUM_UI_ACTION_PAIR) {
         (void)platinum_application_open_pairing(app);
+    } else if (action == PLATINUM_UI_ACTION_LOAD_OLDER) {
+        platinum_application_load_older(app);
+    } else if (action == PLATINUM_UI_ACTION_LIKE) {
+        platinum_application_engage(app, 0);
+    } else if (action == PLATINUM_UI_ACTION_REPOST) {
+        platinum_application_engage(app, 1);
+    } else if (action == PLATINUM_UI_ACTION_REPLY) {
+        platinum_application_reply(app);
+    } else if (action == PLATINUM_UI_ACTION_THREAD) {
+        platinum_application_show_thread(app);
+    } else if (action == PLATINUM_UI_ACTION_AUTHOR) {
+        platinum_application_show_author(app);
+    } else if (action == PLATINUM_UI_ACTION_FOLLOW) {
+        platinum_application_follow(app);
     }
 }
 
@@ -394,23 +408,7 @@ handle_main_mouse(platinum_application *app, EventRecord *event)
 
     action = platinum_ui_handle_mouse(&app->layout, &app->ui, &app->session,
                                       &app->timeline, local_where);
-    if (action == PLATINUM_UI_ACTION_LOAD_OLDER) {
-        platinum_application_load_older(app);
-    } else if (action == PLATINUM_UI_ACTION_LIKE) {
-        platinum_application_engage(app, 0);
-    } else if (action == PLATINUM_UI_ACTION_REPOST) {
-        platinum_application_engage(app, 1);
-    } else if (action == PLATINUM_UI_ACTION_REPLY) {
-        platinum_application_reply(app);
-    } else if (action == PLATINUM_UI_ACTION_THREAD) {
-        platinum_application_show_thread(app);
-    } else if (action == PLATINUM_UI_ACTION_AUTHOR) {
-        platinum_application_show_author(app);
-    } else if (action == PLATINUM_UI_ACTION_FOLLOW) {
-        platinum_application_follow(app);
-    } else {
-        handle_main_action(app, action);
-    }
+    handle_main_action(app, action);
     platinum_application_invalidate(app);
 }
 
