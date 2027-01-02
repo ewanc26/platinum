@@ -1110,6 +1110,7 @@ void platinum_application_refresh_conversations(platinum_application *app)
     platinum_atproto_client *client;
     platinum_bridge_client *bridge;
     wf_status status;
+    int was_open;
 
     if (app == NULL || app->conversations.window == NULL)
         return;
@@ -1117,6 +1118,7 @@ void platinum_application_refresh_conversations(platinum_application *app)
     if (!chat_route(app, &client, &bridge))
         return;
 
+    was_open = app->conversations.selected_id[0] != '\0';
     status = client != NULL
                  ? platinum_conversations_refresh_native(&app->conversations,
                                                          client)
@@ -1125,6 +1127,9 @@ void platinum_application_refresh_conversations(platinum_application *app)
         status = platinum_conversations_refresh(
             &app->conversations, platinum_session_bridge(&app->session));
     chat_recover(app, status);
+    /* A draft must not carry over to whichever conversation is opened next. */
+    if (was_open && app->conversations.selected_id[0] == '\0')
+        platinum_conversations_clear_composer(&app->conversations);
     if (app->conversations.window != NULL)
         platinum_window_invalidate(app->conversations.window);
 }
@@ -1135,6 +1140,8 @@ void platinum_application_older_conversations(platinum_application *app)
     platinum_bridge_client *bridge;
     unsigned short dropped;
     wf_status status;
+    short before;
+    short first_new;
 
     if (app == NULL || app->conversations.window == NULL)
         return;
@@ -1143,6 +1150,7 @@ void platinum_application_older_conversations(platinum_application *app)
         return;
 
     dropped = 0;
+    before = (short)app->conversations.count;
     status = client != NULL
                  ? platinum_conversations_load_older_native(
                        &app->conversations, client, &dropped)
@@ -1153,11 +1161,11 @@ void platinum_application_older_conversations(platinum_application *app)
             &app->conversations, platinum_session_bridge(&app->session),
             &dropped);
     chat_recover(app, status);
-    if (dropped > 0) {
-        app->conversations.list_row -= (short)dropped;
-        if (app->conversations.list_row < 0)
-            app->conversations.list_row = 0;
-    }
+    /* Scroll to the first row that arrived, or a short page would land out of
+     * sight below the ones already shown. */
+    first_new = (short)(before - (short)dropped);
+    if (first_new >= 0 && first_new < (short)app->conversations.count)
+        app->conversations.list_row = first_new;
     if (app->conversations.window != NULL)
         platinum_window_invalidate(app->conversations.window);
 }

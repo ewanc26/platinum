@@ -106,6 +106,12 @@ static void test_list_and_paging(void)
     check(strcmp(c.items[0].id, "convo-20") == 0,
           "newest rows leave the front");
     check(strcmp(c.list_cursor, "c2") == 0, "cursor moved on");
+    strcpy(c.selected_id, "convo-20");
+    respond(WF_OK, conversations_page(40, 20, "c2"));
+    check(platinum_conversations_load_older(&c, bridge, &dropped) == WF_OK &&
+              strcmp(c.selected_id, "convo-20") == 0,
+          "paging past the open conversation keeps it open");
+    c.selected_id[0] = '\0';
 
     respond(WF_OK, conversations_page(0, 0, NULL));
     check(platinum_conversations_load_older(&c, bridge, &dropped) == WF_OK,
