@@ -26,8 +26,6 @@ static void conversations_copy(char *destination,
                                const char *name)
 {
     char utf8[PLATINUM_TEXT_UTF8_CAPACITY];
-    char whole[PLATINUM_TEXT_UTF8_CAPACITY];
-    long length;
 
     if (destination == NULL || capacity <= 0)
         return;
@@ -37,15 +35,8 @@ static void conversations_copy(char *destination,
         != WF_OK)
         return;
 
-    /* The conversion refuses a short buffer rather than cutting, and MacRoman
-     * is never longer than its UTF-8, so convert whole and then cut. */
-    length = platinum_text_utf8_to_macroman(utf8, whole, sizeof(whole), NULL);
-    if (length < 0)
-        return;
-    if (length > capacity - 1)
-        length = capacity - 1;
-    memcpy(destination, whole, (size_t)length);
-    destination[length] = '\0';
+    if (platinum_text_utf8_to_macroman_clipped(utf8, destination, capacity) < 0)
+        destination[0] = '\0';
 }
 
 /*
