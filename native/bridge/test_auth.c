@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "auth.h"
@@ -10,6 +12,21 @@ static int failures = 0;
 static int checks = 0;
 
 #define CHECK(cond) do { checks++; if (!(cond)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+
+/* Makes a fresh directory under /tmp and returns its path, or NULL. mkdtemp is
+ * POSIX.1-2008 and is hidden by the C89 and C2x modes the host build uses, and
+ * by macOS's default feature level, so the name is built here instead. */
+static char *
+make_temp_dir(const char *prefix, char *out, size_t size)
+{
+    static int seq = 0;
+
+    seq++;
+    snprintf(out, size, "/tmp/%s-%ld-%ld-%d", prefix, (long)time(NULL),
+             (long)getpid(), seq);
+    if (mkdir(out, 0700) != 0) return NULL;
+    return out;
+}
 
 static void
 clean_dir(const char *dir, const char *id)
@@ -28,8 +45,8 @@ clean_dir(const char *dir, const char *id)
 static void
 test_node_session(void)
 {
-    char tmpl[] = "/tmp/platinum-auth-XXXXXX";
-    char *dir = mkdtemp(tmpl);
+    char dir_buf[256];
+    char *dir = make_temp_dir("platinum-auth", dir_buf, sizeof dir_buf);
     platinum_bridge_config cfg;
     platinum_bridge_auth *auth;
     platinum_bridge_auth *restarted;
@@ -147,8 +164,8 @@ test_node_session(void)
 static void
 test_disabled(void)
 {
-    char tmpl[] = "/tmp/platinum-auth-off-XXXXXX";
-    char *dir = mkdtemp(tmpl);
+    char dir_buf[256];
+    char *dir = make_temp_dir("platinum-auth-off", dir_buf, sizeof dir_buf);
     platinum_bridge_config cfg;
     platinum_bridge_auth *auth;
     char out[512];
