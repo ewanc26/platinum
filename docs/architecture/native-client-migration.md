@@ -74,7 +74,7 @@ goes through the bridge.
 | `GET /v1/conversations` | `chat.bsky.convo.listConvos` via `atproto-proxy: did:web:api.bsky.chat#bsky_chat` | `conversations_feed.c` | `test_conversations` (to rewrite) | pending |
 | `GET /v1/conversation` | `chat.bsky.convo.getMessages` | `conversations_feed.c` | `test_conversations` | pending |
 | `POST /v1/conversation/message` | `chat.bsky.convo.sendMessage` | `conversations_feed.c` | `test_conversations` | pending |
-| `GET /v1/image` (PLIM rendering) | none: fetch the CDN image and decode it on the Mac | `image_blob.c` / a decoder | `test_image_blob` | pending; Wolfram's decoder exists but is not C89-clean, so the bridge route stays (ADR 0011) |
+| `GET /v1/image` (PLIM rendering) | none: fetch the CDN image and decode it on the Mac | `image_qt.c`, `avatar_load.c` | `test_image_qt`, `test_avatar_load` | timeline avatars native through QuickTime, unrun on a Mac; post images pending (ADR 0013) |
 | `GET /health`, `/client-metadata.json`, `/login` | none: diagnostics use the session, OAuth metadata goes with phase 2 | `diag.c` | `test_diag` | diagnostics done (describeServer through the session, bridge `/health` only while a bridge is paired); OAuth metadata and `/login` pending with phase 2 |
 
 Bridge functions with no endpoint:
@@ -87,7 +87,7 @@ Bridge functions with no endpoint:
 | Update manifest/signature/installer | native updater, issue #48 | pending, unchanged by this migration |
 | Post display shaping (record, embeds, facets) | parse the AppView post view directly into the existing preview structs | pending |
 | Muted-word filter | native matcher over `getPreferences`; same rules as the SDK | pending |
-| Image convert / PLIM | no replacement: native decode and draw | pending |
+| Image convert / PLIM | no replacement: QuickTime decodes and draws | avatars done, post images pending |
 
 ## Screens
 
@@ -198,13 +198,9 @@ lookup is deliberately not used (ADR 0003).
 
 ## Open questions
 
-1. **Images.** The bridge rendered PLIM on the desktop. With no bridge, the Mac
-   must fetch image bytes over TLS and decode JPEG/PNG itself. Wolfram has the
-   decoder (`wf_image_decode_rgba`, used by Indigo), but it pulls the agent and
-   CBOR headers, which are not C89-clean, and `stb_image.h` uses `//` comments
-   that `-Werror` rejects. ADR 0011 keeps the bridge image route and asks
-   upstream for a standalone C89 image module rather than relaxing the Mac
-   target's dialect.
+1. **Images.** Decided (ADR 0013): Mac OS 9's QuickTime decodes the CDN's JPEG.
+   Timeline avatars use it; post images, cards and other windows are still to do
+   (#32), and none of it has run on a Mac.
 2. **Muted words.** The AppView does not filter for the client. `muted_words.c`
    implements the matching rules in C89 (whole words versus substrings,
    content and tag targets, "exclude following", expiry at a caller-supplied

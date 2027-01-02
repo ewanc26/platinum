@@ -74,6 +74,7 @@ OSErr platinum_application_init(platinum_application *app)
 
     app->running = 1;
     wf_macos9_set_yield_callback(platinum_application_yield, app);
+    platinum_application_avatars_init(app);
     platinum_application_relayout(app);
     platinum_application_invalidate(app);
 
@@ -95,6 +96,8 @@ void platinum_application_run(platinum_application *app)
     while (app->running) {
         if (WaitNextEvent(everyEvent, &event, 6, NULL))
             platinum_application_handle_event(app, &event);
+        else
+            platinum_application_avatars_idle(app);
     }
 }
 
@@ -125,6 +128,7 @@ void platinum_application_dispose(platinum_application *app)
     platinum_profile_close(&app->profile);
     platinum_application_close_compose(app, 0);
     platinum_session_close(&app->session);
+    platinum_application_avatars_dispose(app);
     platinum_application_dispose_menus(app);
 }
 
@@ -635,6 +639,7 @@ void platinum_application_draw(platinum_application *app)
     GetPort(&old_port);
     SetPort((GrafPtr)app->window);
 
+    platinum_application_avatars_bind(app);
     platinum_ui_draw(app->window,
                      &app->layout,
                      &app->ui,

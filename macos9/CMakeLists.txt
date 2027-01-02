@@ -50,7 +50,9 @@ set(PLATINUM_SOURCES
     atproto_session.c
     atproto_url.c
         avatar_cache.c
+    avatar_load.c
     application_auth.c
+    application_avatars.c
     application_menus.c
     application_post.c
     application_views.c
@@ -70,6 +72,7 @@ set(PLATINUM_SOURCES
     image_blob.c
     image_encode.c
     image_pix.c
+    image_qt.c
     json_min.c
     main.c
     muted_words.c

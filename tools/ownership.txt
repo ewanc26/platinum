@@ -85,7 +85,12 @@ macos9/image_pix.c                platform  # a parsed image as a QuickDraw PixM
 macos9/image_pix.h                platform
 macos9/image_encode.c             platform  # RGBA to docs/IMAGES.md's blob, byte for byte the converter's output including the median cut; no Toolbox so it links on a host; static tables of about 640 KiB, not reentrant
 macos9/image_encode.h             platform
-macos9/avatar_cache.c              platform  # bounded slots of parsed avatars keyed by reference; no protocol or Wolfram logic
+macos9/avatar_cache.c              platform  # bounded slots of decoded avatar pictures keyed by reference; no protocol or Wolfram logic
+macos9/avatar_load.c               platform  # picks the visible row's avatar, fetches the CDN thumbnail as JPEG and fills the cache
+macos9/avatar_load.h               platform
+macos9/application_avatars.c       platform  # the application's idle-time avatar fetch and the timeline's draw hook
+macos9/image_qt.c                  platform  # JPEG into a GWorld with Mac OS 9's QuickTime, looked up at run time
+macos9/image_qt.h                  platform
 macos9/avatar_cache.h              platform
 macos9/json_min.c                  protocol  # bounded C89 reader; Wolfram's JSON is cJSON (C99), unusable here (#39)
 macos9/json_min.h                  protocol
@@ -152,5 +157,7 @@ macos9/ui.h                        platform
 # directory's README.md. They name the standard header files for the
 # Retro68 build and pinned constants Apple's Multiversal Interfaces omit.
 macos9/retro68-includes/Controls.h platform  # Multiversal Interfaces wrapper: standard header name, plus scrollBarProc
+macos9/retro68-includes/CodeFragments.h platform  # Multiversal Interfaces wrapper: standard header name
+macos9/retro68-includes/QDOffscreen.h platform  # Multiversal Interfaces wrapper: standard header name
 macos9/retro68-includes/Folders.h  platform  # Multiversal Interfaces wrapper: standard header name, plus kOnSystemDisk and kCreateFolder
 macos9/retro68-includes/Script.h   platform  # Multiversal Interfaces wrapper: standard header name

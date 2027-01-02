@@ -120,8 +120,10 @@ platinum/
 ├── macos9/
 │   ├── application.c
 │   ├── avatar_cache.c
+│   ├── avatar_load.c
 │   ├── application.h
 │   ├── application_auth.c
+│   ├── application_avatars.c
 │   ├── application_internal.h
 │   ├── application_menus.c
 │   ├── application_post.c
@@ -175,6 +177,7 @@ platinum/
 │   ├── image_blob.c
 │   ├── image_encode.c
 │   ├── image_pix.c
+│   ├── image_qt.c
 │   ├── main.c
 │   ├── muted_words.c
 │   ├── named_native.c

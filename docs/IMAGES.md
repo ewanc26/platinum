@@ -1,15 +1,19 @@
 # Images
 
-The Mac never decodes a JPEG, a PNG or a WebP, and it never talks to an image
-host. The bridge fetches, shrinks and reduces each image to a small indexed-colour
-bitmap, and the Mac wraps the bytes in a PixMap and draws them with CopyBits.
-This page is the contract between the two. The test vectors in
+There are two paths. A native session's timeline avatars are fetched from
+`cdn.bsky.app` as JPEG and decoded by Mac OS 9's QuickTime
+([ADR 0013](adr/0013-quicktime-image-decoding.md)). Everything else about images
+is the bridge path, where the Mac decodes nothing: the bridge fetches, shrinks and
+reduces each image to a small indexed-colour bitmap, and the Mac wraps the bytes in
+a PixMap and draws them with CopyBits. The rest of this page is the contract for
+that path. The test vectors in
 [`bridge/test/vectors/image/convert.json`](../bridge/test/vectors/image/convert.json)
 are its examples, and the Mac client's parser will be tested against the same
 bytes.
 
-What exists today is the bridge half (the converter and `GET /v1/image`) and the
-Mac's reader and PixMap builder, which no window uses yet. The Mac also has a C89
+What exists today is the native avatar path, the bridge half (the converter and
+`GET /v1/image`) and the Mac's reader and PixMap builder, which no window uses.
+None of it has drawn anything on a Mac. The Mac also has a C89
 encoder, `macos9/image_encode.c`, which produces the same bytes as the converter,
 median cut included. It is checked on the host against the vectors and against
 stored converter output, and it has never run on a Mac.

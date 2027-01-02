@@ -6,6 +6,7 @@ CopyBits|void|BitMap*;BitMap*;const Rect*;const Rect*;INTEGER;RgnHandle
 DeleteMenu|void|INTEGER
 DisableItem|void|MenuHandle;INTEGER
 DisposeControl|void|ControlHandle
+DisposeGWorld|void|GWorldPtr
 DisposeHandle|void|Handle
 DisposeMenu|void|MenuHandle
 DisposePtr|void|Ptr
@@ -30,6 +31,7 @@ FSpDelete|OSErr|FSSpecPtr
 FSpOpenDF|OSErr|FSSpecPtr;SignedByte;int16_t*
 FillRect|void|const Rect*;const Pattern*
 FillRgn|void|RgnHandle;const Pattern*
+FindSymbol|OSErr|ConnectionID;ConstStr255Param;Ptr*;SymClass*
 FindWindow|INTEGER|Point;WindowPtr*
 FlushEvents|void|INTEGER;INTEGER
 FrameRect|void|const Rect*
@@ -41,10 +43,13 @@ GetControlMaximum|INTEGER|ControlHandle
 GetControlMinimum|INTEGER|ControlHandle
 GetControlValue|INTEGER|ControlHandle
 GetEOF|OSErr|INTEGER;LONGINT*
+GetGWorld|void|CGrafPtr*;GDHandle*
+GetGWorldPixMap|PixMapHandle|GWorldPtr
 GetHandleSize|Size|Handle
 GetMenu|MenuHandle|INTEGER
 GetNextEvent|Boolean|INTEGER;EventRecord*
 GetPort|void|GrafPtr*
+GetSharedLibrary|OSErr|ConstStr63Param;OSType;LoadFlags;ConnectionID*;Ptr*;Str255
 GlobalToLocal|void|Point*
 HGetState|SignedByte|Handle
 HLock|void|Handle
@@ -64,10 +69,12 @@ InsetRect|void|Rect*;INTEGER;INTEGER
 InvalRect|void|const Rect*
 LineTo|void|INTEGER;INTEGER
 LocalToGlobal|void|Point*
+LockPixels|Boolean|PixMapHandle
 MenuSelect|LONGINT|Point
 MoveTo|void|INTEGER;INTEGER
 NewCWindow|WindowPtr|void*;const Rect*;ConstStringPtr;Boolean;INTEGER;WindowPtr;Boolean;LONGINT
 NewControl|ControlHandle|WindowPtr;const Rect*;ConstStringPtr;Boolean;INTEGER;INTEGER;INTEGER;INTEGER;LONGINT
+NewGWorld|QDErr|GWorldPtr*;INTEGER;const Rect*;CTabHandle;GDHandle;GWorldFlags
 NewHandle|Handle|Size
 NewMenu|MenuHandle|INTEGER;ConstStringPtr
 NewPtr|Ptr|Size
@@ -83,6 +90,7 @@ SetControlMaximum|void|ControlHandle;INTEGER
 SetControlMinimum|void|ControlHandle;INTEGER
 SetControlValue|void|ControlHandle;INTEGER
 SetEOF|OSErr|INTEGER;LONGINT
+SetGWorld|void|CGrafPtr;GDHandle
 SetItemCmd|void|MenuHandle;INTEGER;CharParameter
 SetPort|void|GrafPtr
 SetRect|void|Rect*;INTEGER;INTEGER;INTEGER;INTEGER
@@ -103,4 +111,5 @@ TEUpdate|void|const Rect*;TEHandle
 TextFont|void|INTEGER
 TextSize|void|INTEGER
 TrackControl|INTEGER|ControlHandle;Point;ControlActionUPP
+UnlockPixels|void|PixMapHandle
 WaitNextEvent|Boolean|INTEGER;EventRecord*;LONGINT;RgnHandle

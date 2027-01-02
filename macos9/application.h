@@ -17,6 +17,8 @@
 #include "preferences.h"
 #include "pairing.h"
 #include "scrollbar.h"
+#include "avatar_cache.h"
+#include "image_qt.h"
 #include <Menus.h>
 
 #ifdef __cplusplus
@@ -51,6 +53,10 @@ typedef struct platinum_application {
     MenuHandle window_menu;
     MenuHandle help_menu;
     int running;
+    /* Timeline avatars (application_avatars.c). */
+    platinum_qt quicktime;
+    platinum_avatar_cache avatars;
+    wf_xrpc_client *avatar_http; /* NULL when no avatars can be shown */
 } platinum_application;
 
 OSErr platinum_application_init(platinum_application *app);

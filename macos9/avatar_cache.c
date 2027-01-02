@@ -1,13 +1,13 @@
 #include "avatar_cache.h"
 
-#include <stdlib.h>
 #include <string.h>
 
-static void release_slot(platinum_avatar_slot *slot)
+static void release_slot(platinum_avatar_cache *cache,
+                         platinum_avatar_slot *slot)
 {
-    free(slot->blob);
-    slot->blob = NULL;
-    memset(&slot->image, 0, sizeof(slot->image));
+    if (slot->picture != NULL && cache->release != NULL)
+        cache->release(slot->picture);
+    slot->picture = NULL;
     slot->ref[0] = '\0';
     slot->state = PLATINUM_AVATAR_EMPTY;
     slot->used = 0;
@@ -55,15 +55,17 @@ static platinum_avatar_slot *claim_slot(platinum_avatar_cache *cache, const char
         return NULL;
     }
 
-    release_slot(victim);
+    release_slot(cache, victim);
     strcpy(victim->ref, ref);
     victim->used = ++cache->tick;
     return victim;
 }
 
-void platinum_avatar_cache_init(platinum_avatar_cache *cache)
+void platinum_avatar_cache_init(platinum_avatar_cache *cache,
+                                platinum_avatar_release_fn release)
 {
     memset(cache, 0, sizeof(*cache));
+    cache->release = release;
 }
 
 void platinum_avatar_cache_dispose(platinum_avatar_cache *cache)
@@ -71,12 +73,12 @@ void platinum_avatar_cache_dispose(platinum_avatar_cache *cache)
     int i;
 
     for (i = 0; i < PLATINUM_AVATAR_SLOTS; i++) {
-        release_slot(&cache->slots[i]);
+        release_slot(cache, &cache->slots[i]);
     }
     cache->tick = 0;
 }
 
-const platinum_image *platinum_avatar_lookup(platinum_avatar_cache *cache, const char *ref)
+void *platinum_avatar_lookup(platinum_avatar_cache *cache, const char *ref)
 {
     platinum_avatar_slot *slot;
 
@@ -88,7 +90,7 @@ const platinum_image *platinum_avatar_lookup(platinum_avatar_cache *cache, const
         return NULL;
     }
     slot->used = ++cache->tick;
-    return &slot->image;
+    return slot->picture;
 }
 
 int platinum_avatar_want(platinum_avatar_cache *cache, const char *ref)
@@ -107,38 +109,22 @@ int platinum_avatar_want(platinum_avatar_cache *cache, const char *ref)
 }
 
 int platinum_avatar_fulfil(platinum_avatar_cache *cache, const char *ref,
-                           unsigned char *blob, long length)
+                           void *picture)
 {
     platinum_avatar_slot *slot;
-    platinum_image image;
-    int status;
 
     slot = usable_ref(ref) ? find_slot(cache, ref) : NULL;
     if (slot == NULL || slot->state != PLATINUM_AVATAR_PENDING) {
-        free(blob);
-        return -1;
+        if (picture != NULL && cache->release != NULL)
+            cache->release(picture);
+        return 0;
     }
-
-    status = platinum_image_parse(blob, length, &image);
-    if (status == PLATINUM_IMAGE_OK) {
-        slot->blob = blob;
-        slot->image = image;
-        slot->state = PLATINUM_AVATAR_READY;
-        slot->used = ++cache->tick;
-    } else {
-        free(blob);
-        memset(&slot->image, 0, sizeof(slot->image));
+    if (picture == NULL) {
         slot->state = PLATINUM_AVATAR_FAILED;
+        return 0;
     }
-    return status;
-}
-
-void platinum_avatar_fail(platinum_avatar_cache *cache, const char *ref)
-{
-    platinum_avatar_slot *slot;
-
-    slot = usable_ref(ref) ? find_slot(cache, ref) : NULL;
-    if (slot != NULL && slot->state == PLATINUM_AVATAR_PENDING) {
-        slot->state = PLATINUM_AVATAR_FAILED;
-    }
+    slot->picture = picture;
+    slot->state = PLATINUM_AVATAR_READY;
+    slot->used = ++cache->tick;
+    return 1;
 }
