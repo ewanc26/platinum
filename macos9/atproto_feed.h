@@ -178,6 +178,26 @@ wf_status platinum_atproto_mute(platinum_atproto_client *client,
 wf_status platinum_atproto_notification_seen(
     platinum_atproto_client *client, const char *seen_at, wf_response *out);
 
+/*
+ * Chat, which the PDS forwards to the chat service. `limit` is 1 to 100 and
+ * `cursor` is NULL or empty for the first page. The responses are
+ * `{"convos":[...],"cursor":"..."}`,
+ * `{"messages":[...],"relatedProfiles":[...],"cursor":"..."}` and, for a sent
+ * message, the stored message itself. WF_ERR_PERMISSION means the app
+ * password does not allow direct messages.
+ */
+wf_status platinum_atproto_convos_page(platinum_atproto_client *client,
+                                       const char *cursor, size_t limit,
+                                       wf_response *out);
+wf_status platinum_atproto_messages_page(platinum_atproto_client *client,
+                                         const char *convo_id,
+                                         const char *cursor, size_t limit,
+                                         wf_response *out);
+/* `json_body` is `{"convoId":"...","message":{"text":"..."}}`. */
+wf_status platinum_atproto_message_send(platinum_atproto_client *client,
+                                        const char *json_body,
+                                        wf_response *out);
+
 #ifdef __cplusplus
 }
 #endif

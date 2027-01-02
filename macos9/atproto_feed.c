@@ -557,3 +557,64 @@ wf_status platinum_atproto_notification_seen(
                                         "app.bsky.notification.updateSeen",
                                         body, out);
 }
+
+/* One page of a chat query, with the optional conversation and cursor. */
+static wf_status feed_chat_page(platinum_atproto_client *client,
+                                const char *nsid, const char *convo_id,
+                                const char *cursor, size_t limit,
+                                wf_response *out)
+{
+    const char *names[3];
+    const char *values[3];
+    char number[8];
+    size_t count;
+
+    if (limit < 1 || limit > 100)
+        return WF_ERR_INVALID_ARG;
+    if (cursor != NULL && strlen(cursor) > PLATINUM_ATPROTO_CURSOR_MAX)
+        return WF_ERR_INVALID_ARG;
+
+    sprintf(number, "%u", (unsigned)limit);
+    names[0] = "limit";
+    values[0] = number;
+    count = 1;
+    if (convo_id != NULL) {
+        names[count] = "convoId";
+        values[count++] = convo_id;
+    }
+    if (cursor != NULL && cursor[0] != '\0') {
+        names[count] = "cursor";
+        values[count++] = cursor;
+    }
+
+    return platinum_atproto_client_get_via(client, PLATINUM_ATPROTO_PROXY_CHAT,
+                                           nsid, names, values, count, out);
+}
+
+wf_status platinum_atproto_convos_page(platinum_atproto_client *client,
+                                       const char *cursor, size_t limit,
+                                       wf_response *out)
+{
+    return feed_chat_page(client, "chat.bsky.convo.listConvos", NULL, cursor,
+                          limit, out);
+}
+
+wf_status platinum_atproto_messages_page(platinum_atproto_client *client,
+                                         const char *convo_id,
+                                         const char *cursor, size_t limit,
+                                         wf_response *out)
+{
+    if (convo_id == NULL || convo_id[0] == '\0')
+        return WF_ERR_INVALID_ARG;
+    return feed_chat_page(client, "chat.bsky.convo.getMessages", convo_id,
+                          cursor, limit, out);
+}
+
+wf_status platinum_atproto_message_send(platinum_atproto_client *client,
+                                        const char *json_body,
+                                        wf_response *out)
+{
+    return platinum_atproto_client_post_via(
+        client, PLATINUM_ATPROTO_PROXY_CHAT, "chat.bsky.convo.sendMessage",
+        json_body, out);
+}

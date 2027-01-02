@@ -16,6 +16,8 @@ struct platinum_atproto_client {
     platinum_atproto_save_fn save;
     void *save_userdata;
     int refreshing;
+    /* The proxy of the call in progress, NULL between calls. */
+    const char *proxy;
 };
 
 static char sign_in_scratch[PLATINUM_ATPROTO_CLIENT_SCRATCH];
@@ -56,11 +58,19 @@ static wf_status client_refresh_once(platinum_atproto_client *client)
 
     previous = client->session;
 
+    /* The refresh is the PDS's own business, even inside a proxied call. */
+    if (client->proxy != NULL)
+        (void)wf_xrpc_client_set_proxy(client->xrpc, NULL);
+
     memset(&response, 0, sizeof(response));
     wf_xrpc_client_set_auth(client->xrpc, client->session.refresh_jwt);
     status = wf_xrpc_procedure(client->xrpc,
                                "com.atproto.server.refreshSession", NULL,
                                &response);
+
+    /* The transport rebuilds the headers for its retry. */
+    if (client->proxy != NULL)
+        (void)wf_xrpc_client_set_proxy(client->xrpc, client->proxy);
 
     refresh_status = platinum_atproto_session_parse_refresh(
         response.body, &previous, &client->session);
@@ -273,6 +283,63 @@ wf_status platinum_atproto_client_post(platinum_atproto_client *client,
 
     return client_map(wf_xrpc_procedure(client->xrpc, nsid, json_body, out),
                       out);
+}
+
+/* A refusal that leaves the session in place was about the proxied service. */
+static wf_status client_end_via(platinum_atproto_client *client,
+                                wf_status status)
+{
+    client->proxy = NULL;
+    (void)wf_xrpc_client_set_proxy(client->xrpc, NULL);
+    if (status == WF_ERR_AUTH && client->session.access_jwt[0] != '\0')
+        return WF_ERR_PERMISSION;
+    return status;
+}
+
+static wf_status client_begin_via(platinum_atproto_client *client,
+                                  const char *proxy)
+{
+    wf_status status;
+
+    if (client == NULL || proxy == NULL)
+        return WF_ERR_INVALID_ARG;
+    if (client->session.access_jwt[0] == '\0')
+        return WF_ERR_AUTH;
+    status = wf_xrpc_client_set_proxy(client->xrpc, proxy);
+    if (status == WF_OK)
+        client->proxy = proxy;
+    return status;
+}
+
+wf_status platinum_atproto_client_get_via(platinum_atproto_client *client,
+                                          const char *proxy, const char *nsid,
+                                          const char *const *names,
+                                          const char *const *values,
+                                          size_t count, wf_response *out)
+{
+    wf_status status;
+
+    status = client_begin_via(client, proxy);
+    if (status != WF_OK)
+        return status;
+    return client_end_via(client,
+                          platinum_atproto_client_get(client, nsid, names,
+                                                      values, count, out));
+}
+
+wf_status platinum_atproto_client_post_via(platinum_atproto_client *client,
+                                           const char *proxy, const char *nsid,
+                                           const char *json_body,
+                                           wf_response *out)
+{
+    wf_status status;
+
+    status = client_begin_via(client, proxy);
+    if (status != WF_OK)
+        return status;
+    return client_end_via(client,
+                          platinum_atproto_client_post(client, nsid, json_body,
+                                                       out));
 }
 
 wf_status platinum_atproto_client_sign_in(platinum_atproto_client *client,

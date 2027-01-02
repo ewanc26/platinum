@@ -121,6 +121,29 @@ wf_status platinum_atproto_client_post(platinum_atproto_client *client,
                                        const char *nsid, const char *json_body,
                                        wf_response *out);
 
+/* The chat service, named to the PDS in the atproto-proxy header. */
+#define PLATINUM_ATPROTO_PROXY_CHAT "did:web:api.bsky.chat#bsky_chat"
+
+/*
+ * GET and POST through another service behind the PDS. The proxy header is
+ * sent on this call only: it is removed again afterwards, and for a token
+ * refresh made in the middle of it.
+ *
+ * WF_ERR_AUTH means the session is gone, as for the plain calls.
+ * WF_ERR_PERMISSION means the session still works but was refused this
+ * service, which is what an app password without direct-message access gets.
+ * Callers must not sign the user out for it.
+ */
+wf_status platinum_atproto_client_get_via(platinum_atproto_client *client,
+                                          const char *proxy, const char *nsid,
+                                          const char *const *names,
+                                          const char *const *values,
+                                          size_t count, wf_response *out);
+wf_status platinum_atproto_client_post_via(platinum_atproto_client *client,
+                                           const char *proxy, const char *nsid,
+                                           const char *json_body,
+                                           wf_response *out);
+
 /* 1 when the sign-in scratch area holds only zeros. For tests and diagnostics. */
 int platinum_atproto_client_scratch_clear(void);
 
