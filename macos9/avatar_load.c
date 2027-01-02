@@ -78,8 +78,9 @@ int platinum_avatar_load_one(platinum_avatar_cache *cache,
                                      (long)response.body_len);
             } else if (status != WF_ERR_HTTP || response.status < 400 ||
                        response.status >= 500) {
+                /* Failed too, so the next call moves on to another. */
                 wf_response_free(&response);
-                platinum_avatar_forget(cache, ref);
+                (void)platinum_avatar_fulfil(cache, ref, NULL);
                 return PLATINUM_AVATAR_LOAD_OFFLINE;
             }
             wf_response_free(&response);

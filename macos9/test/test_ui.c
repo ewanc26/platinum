@@ -369,8 +369,88 @@ static void test_edge_cases(void)
           "with five posts a page-down stops at the last full page");
 }
 
+extern const void *stub_text[256];
+extern short stub_text_x[256];
+extern short stub_text_length[256];
+extern int stub_text_count;
+
+static char avatar_ref[PLATINUM_MEDIA_REF_MAX];
+static Rect avatar_box;
+static int avatar_calls;
+
+static void record_avatar(void *userdata, const char *ref, WindowPtr window,
+                          const Rect *box)
+{
+    (void)userdata;
+    (void)window;
+    if (avatar_calls++ == 0) {
+        strcpy(avatar_ref, ref);
+        avatar_box = *box;
+    }
+}
+
+static int drawn(const char *text)
+{
+    int i;
+
+    for (i = 0; i < stub_text_count; i++) {
+        if (stub_text[i] == text)
+            return i;
+    }
+    return -1;
+}
+
+static void test_avatar_rows(void)
+{
+    static platinum_timeline timeline;
+    static WindowRecord window;
+    platinum_ui_layout layout;
+    platinum_ui_state state;
+    platinum_session signed_in;
+    const char *line;
+    short plain_x;
+    short width;
+    int at;
+
+    memset(&signed_in, 0, sizeof(signed_in));
+    signed_in.client = (platinum_atproto_client *)&window;
+    SetRect(&window.portRect, 0, 0, 640, 480);
+    layout_for(&layout, 640, 480);
+    layout.detail.top = layout.detail.bottom;
+    fill(&timeline, 1, 0);
+    memset(timeline.posts[0].line1, 'x', PLATINUM_TIMELINE_LINE_MAX - 1);
+    strcpy(timeline.posts[0].media.avatar, "the-avatar");
+    line = timeline.posts[0].line1;
+    platinum_ui_state_init(&state);
+    state.selected_post = 1; /* selecting insets a row */
+
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    at = drawn(line);
+    check(at >= 0 && avatar_calls == 0, "with no hook, no avatar is asked for");
+    plain_x = at >= 0 ? stub_text_x[at] : 0;
+    check(plain_x == layout.timeline.left + 8, "and the text is not moved");
+
+    state.draw_avatar = record_avatar;
+    stub_text_count = 0;
+    platinum_ui_draw(&window, &layout, &state, &signed_in, &timeline);
+    check(avatar_calls == 1 && strcmp(avatar_ref, "the-avatar") == 0,
+          "the hook is given the post's avatar");
+    check(avatar_box.right - avatar_box.left == 32 &&
+              avatar_box.bottom - avatar_box.top == 32,
+          "in a 32 px box");
+    at = drawn(line);
+    check(at >= 0 && stub_text_x[at] == plain_x + 38, "the text moves right");
+    /* The stub's characters are 7 px wide. */
+    width = at >= 0 ? (short)(layout.timeline.right - stub_text_x[at]) : 0;
+    check(at >= 0 && stub_text_length[at] == width / 7 &&
+              width / 7 < PLATINUM_TIMELINE_LINE_MAX - 1,
+          "an overlong line is cut to the row");
+}
+
 int main(void)
 {
+    test_avatar_rows();
     test_layout();
     test_mouse();
     test_keys();

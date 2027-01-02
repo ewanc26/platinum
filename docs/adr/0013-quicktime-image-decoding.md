@@ -36,11 +36,18 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
 - Each fetch opens its own TLS connection and the application does not take
   clicks or keys while it runs; how long that is on a G3 is unmeasured. Fetches
   happen only while the main window is in front, and stop for 60 seconds after
-  one gets no answer. Refreshing the timeline asks again for failed avatars.
+  one gets no good answer. Refreshing the timeline asks again for failed avatars.
 - Retro68 ships no declarations for the Graphics Importer. The signatures in
-  `image_qt.c` are written from Apple's interfaces and no compiler checks them.
-  The Component Manager ones (`OpenADefaultComponent`, `CloseComponent`) could
+  `image_qt.c` follow Apple's `ImageCompression.h` (their parameter sizes were
+  compared with its trap words through a summary of a mirrored copy) and no
+  compiler checks them. The Component Manager ones (`OpenADefaultComponent`, `CloseComponent`) could
   not be re-checked against a published header.
+- Memory is tight and unmeasured on a Mac. The build keeps Retro68's default
+  `SIZE` of 1 MB, and the PowerPC fragment's data section is already 698 KiB
+  (mostly `image_encode.c`'s static tables) before 408 KiB of code. The pictures
+  add at most 24 GWorlds of 32 x 32 x 32 bits plus whatever QuickTime needs. A
+  failed allocation leaves a row without a picture. The partition size needs
+  settling on a real Mac.
 - Host tests run against a fake QuickTime. Nothing here has run on Mac OS 9, so
   ADR 0009's rule stands: no parity row says images are supported until a guest
   run shows it.
