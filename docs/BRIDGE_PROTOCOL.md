@@ -91,11 +91,15 @@ POST /v1/notifications/seen
   "handle": "example.test",
   "displayName": "Example",
   "description": "A short biography.",
+  "avatar": "avatar_thumbnail/plain/did:plc:.../bafkrei...@jpeg",
   "followersCount": 12,
   "followsCount": 34,
   "postsCount": 56
 }
 ```
+
+`avatar` is an image reference for `GET /v1/image`, and is absent when the
+account has none the bridge would serve.
 
 ### Other people's profiles
 
@@ -176,7 +180,7 @@ Timeline responses contain only fields that the Classic Mac client needs:
 }
 ```
 
-`author.avatar`, `images` and `card` are present only when the post has them. `author.avatar` and each image `ref` are image references for `GET /v1/image` ([IMAGES.md](IMAGES.md)), never URLs: the bridge only emits one for an image on the Bluesky CDN and drops the rest. A CDN link with no format suffix is asked for as JPEG (`@jpeg`), since the CDN otherwise answers with WebP. An avatar is always the 128 px kind. `images` has at most four entries, in order; `alt` is the author's description (at most 300 code points, empty if they gave none). `card` is a link card: `uri` is a web address (http or https, at most 300 characters), `title` at most 100 code points, `domain` the host to show under it. A record-with-media embed contributes its images and card; a quoted record contributes nothing here. The same fields appear on every post shape (a thread's posts, a profile's pinned post, an author feed).
+`author.avatar`, `images` and `card` are present only when the post has them. `author.avatar` and each image `ref` are image references for `GET /v1/image` ([IMAGES.md](IMAGES.md)), never URLs: the bridge only emits one for an image on the Bluesky CDN and drops the rest. A CDN link with no format suffix is asked for as JPEG (`@jpeg`), since the CDN otherwise answers with WebP. A reference is at most 300 characters. An avatar is always the 128 px kind. `images` has at most four entries, in order; `alt` is the author's description (at most 300 code points, empty if they gave none). `card` is a link card: `uri` is a web address (http or https, at most 300 characters), `title` at most 100 code points, `domain` the host to show under it. A record-with-media embed contributes its images and card; a quoted record contributes nothing here. The same fields appear on every post shape (a thread's posts, a profile's pinned post, an author feed).
 
 The bridge deliberately does not expose raw feed-view embeds, reply views or AppView-specific extension fields. Clients should treat absent optional author fields as empty. Text fields are bounded by Unicode code point count so the bridge cannot split a UTF-16 surrogate pair when limiting native-client payloads.
 
