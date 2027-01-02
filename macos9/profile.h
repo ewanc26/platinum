@@ -94,7 +94,7 @@ wf_status platinum_profile_set_relation(platinum_profile *profile,
                                         platinum_bridge_client *bridge,
                                         int kind, int on);
 /* The native counterparts: create/delete the exact follow or block record, or
- * call actor.mute/unmute. The state changes only on a well-formed answer. */
+ * call graph.muteActor/unmuteActor. The state changes only on a well-formed answer. */
 wf_status platinum_profile_set_follow_native(platinum_profile *profile,
                                              platinum_atproto_client *client,
                                              int on);

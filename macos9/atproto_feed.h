@@ -168,7 +168,7 @@ wf_status platinum_atproto_graph_relation(
     platinum_atproto_client *client, const char *subject_did, int block,
     int on, const char *record_uri, wf_response *out);
 
-/* Mute or unmute an account through app.bsky.actor.mute / unmute. */
+/* Mute or unmute an account through app.bsky.graph.muteActor / unmuteActor. */
 wf_status platinum_atproto_mute(platinum_atproto_client *client,
                                 const char *actor_did, int on,
                                 wf_response *out);
