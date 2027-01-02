@@ -1,8 +1,11 @@
 #include "profile_wolfram.h"
+#include "image_route.h"
 
 #include <string.h>
 
 #define PROFILE_DESCRIPTION_MAX_CP 511
+/* The longest reference /v1/image takes, plus its NUL. */
+#define PROFILE_AVATAR_REF_CAP 301
 
 long
 platinum_utf8_clip_codepoints(const char *src, long max_cp, char *dst, size_t cap)
@@ -62,6 +65,10 @@ platinum_profile_from_wolfram(const wf_agent_profile *src, int mine, platinum_pr
         if (n < 0) return -1;
         out->has_description = 1;
     }
+
+    /* A link the bridge would not serve leaves the avatar out, not the profile. */
+    out->has_avatar =
+        platinum_avatar_ref(src->avatar, out->avatar, PROFILE_AVATAR_REF_CAP) == 0;
 
     /* Wolfram always carries the counts; the TypeScript omits them when the
      * server did not send them. Treated as present, which is the usual case. */
