@@ -43,6 +43,21 @@ static void platinum_ui_text(const char *text)
     DrawText((Ptr)text, 0, (short)strlen(text));
 }
 
+/* As platinum_ui_text, but only the characters that fit in `width` pixels. */
+static void platinum_ui_text_within(const char *text, short width)
+{
+    short length = 0;
+    long used = 0;
+
+    while (text[length] != '\0') {
+        used += CharWidth((unsigned char)text[length]);
+        if (used > width)
+            break;
+        length++;
+    }
+    DrawText((Ptr)text, 0, length);
+}
+
 static void platinum_ui_button(const Rect *bounds, StringPtr title)
 {
     long text_width;
@@ -228,16 +243,16 @@ static void platinum_ui_draw_post(WindowPtr window,
     platinum_ui_text(post->time);
 
     MoveTo(text_left, row.top + 34);
-    platinum_ui_text(post->line1);
+    platinum_ui_text_within(post->line1, (short)(row.right - text_left));
 
     if (post->line2[0] != 0) {
         MoveTo(text_left, row.top + 48);
-        platinum_ui_text(post->line2);
+        platinum_ui_text_within(post->line2, (short)(row.right - text_left));
     }
 
     if (post->line3[0] != 0) {
         MoveTo(text_left, row.top + 60);
-        platinum_ui_text(post->line3);
+        platinum_ui_text_within(post->line3, (short)(row.right - text_left));
     }
 }
 

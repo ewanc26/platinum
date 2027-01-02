@@ -34,7 +34,9 @@ JPEG (the 128 px avatar thumbnail was 5.5 KB).
 
 - `avatar_cache` holds decoded pictures rather than PLIM blobs.
 - Each fetch opens its own TLS connection and the application does not take
-  clicks while it runs; how long that is on a G3 is unmeasured.
+  clicks or keys while it runs; how long that is on a G3 is unmeasured. Fetches
+  happen only while the main window is in front, and stop for 60 seconds after
+  one gets no answer. Refreshing the timeline asks again for failed avatars.
 - Retro68 ships no declarations for the Graphics Importer. The signatures in
   `image_qt.c` are written from Apple's interfaces and no compiler checks them.
   The Component Manager ones (`OpenADefaultComponent`, `CloseComponent`) could

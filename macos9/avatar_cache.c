@@ -128,3 +128,22 @@ int platinum_avatar_fulfil(platinum_avatar_cache *cache, const char *ref,
     slot->used = ++cache->tick;
     return 1;
 }
+
+void platinum_avatar_forget(platinum_avatar_cache *cache, const char *ref)
+{
+    platinum_avatar_slot *slot;
+
+    slot = usable_ref(ref) ? find_slot(cache, ref) : NULL;
+    if (slot != NULL && slot->state == PLATINUM_AVATAR_PENDING)
+        release_slot(cache, slot);
+}
+
+void platinum_avatar_retry_failed(platinum_avatar_cache *cache)
+{
+    int i;
+
+    for (i = 0; i < PLATINUM_AVATAR_SLOTS; i++) {
+        if (cache->slots[i].state == PLATINUM_AVATAR_FAILED)
+            release_slot(cache, &cache->slots[i]);
+    }
+}

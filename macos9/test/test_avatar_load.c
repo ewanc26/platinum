@@ -94,6 +94,28 @@ static void test_load(void)
     check(fake_call_count == 2, "it was fetched");
     check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 5, decode, NULL) == 0 &&
           fake_call_count == 2, "and is not asked for again");
+    /* No answer is not a failure: it is asked for again. A 404 is. */
+    platinum_avatar_retry_failed(&cache);
+    refuse = 0;
+    fake_status = (int)WF_ERR_NETWORK;
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_OFFLINE, "no answer is reported");
+    fake_status = (int)WF_ERR_HTTP;
+    fake_http_status = 503;
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_OFFLINE && fake_call_count == 4,
+          "and asked again; a 503 is not remembered either");
+    fake_http_status = 404;
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_NOTHING && fake_call_count == 5, "a 404");
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_NOTHING && fake_call_count == 5,
+          "is remembered");
+    platinum_avatar_retry_failed(&cache);
+    fake_status = 0;
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_READY && fake_call_count == 6,
+          "until a refresh asks again");
     platinum_avatar_cache_dispose(&cache);
 }
 

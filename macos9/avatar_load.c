@@ -54,6 +54,7 @@ int platinum_avatar_load_one(platinum_avatar_cache *cache,
     char ref[PLATINUM_MEDIA_REF_MAX];
     wf_response response;
     void *picture = NULL;
+    wf_status status;
     long index;
 
     if (cache == NULL || http == NULL || posts == NULL || decode == NULL ||
@@ -67,16 +68,22 @@ int platinum_avatar_load_one(platinum_avatar_cache *cache,
         strcpy(ref, posts[index].media.avatar);
         if (platinum_avatar_url(ref, url, sizeof(url))) {
             memset(&response, 0, sizeof(response));
-            if (wf_http_get_public(http, url, PLATINUM_AVATAR_MAX_BYTES,
-                                   &response) == WF_OK &&
-                response.body != NULL && response.body_len > 0 &&
-                response.body_len <= PLATINUM_AVATAR_MAX_BYTES)
-                picture = decode(userdata,
-                                 (const unsigned char *)response.body,
-                                 (long)response.body_len);
+            status = wf_http_get_public(http, url, PLATINUM_AVATAR_MAX_BYTES,
+                                        &response);
+            if (status == WF_OK) {
+                if (response.body != NULL && response.body_len > 0 &&
+                    response.body_len <= PLATINUM_AVATAR_MAX_BYTES)
+                    picture = decode(userdata,
+                                     (const unsigned char *)response.body,
+                                     (long)response.body_len);
+            } else if (status != WF_ERR_HTTP || response.status < 400 ||
+                       response.status >= 500) {
+                wf_response_free(&response);
+                platinum_avatar_forget(cache, ref);
+                return PLATINUM_AVATAR_LOAD_OFFLINE;
+            }
             wf_response_free(&response);
         }
-        /* A failure is remembered, so it is not asked for again. */
         return platinum_avatar_fulfil(cache, ref, picture);
     }
     return 0;

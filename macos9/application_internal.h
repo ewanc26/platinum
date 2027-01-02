@@ -60,6 +60,8 @@ void platinum_application_avatars_init(platinum_application *app);
 void platinum_application_avatars_dispose(platinum_application *app);
 /* Point the timeline at the avatars, or away from them on the bridge path. */
 void platinum_application_avatars_bind(platinum_application *app);
+/* Ask again for avatars that failed, as the reader has asked for a refresh. */
+void platinum_application_avatars_retry(platinum_application *app);
 /* Fetch one avatar the visible rows still want. Call when idle. */
 void platinum_application_avatars_idle(platinum_application *app);
 
