@@ -41,7 +41,9 @@ typedef struct platinum_application {
     platinum_diagwin diagwin;
     platinum_help help;
     wf_status last_error; /* the last bridge failure the application noticed */
-    int delete_armed; /* Delete My Post was chosen once and is waiting for the second */
+    /* The post Delete My Post was chosen on once and waits for a second
+     * choice on; empty when none is. */
+    char delete_armed[PLATINUM_TIMELINE_URI_SIZE];
     platinum_apppw apppw;
     platinum_preferences preferences;
     platinum_pairing pairing;

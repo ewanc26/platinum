@@ -448,7 +448,7 @@ void platinum_application_handle_menu(platinum_application *app,
     if (!(menu_id == kPostMenuID && item == 12))
         app->profile.block_armed = 0;
     if (!(menu_id == kPostMenuID && item == 14))
-        app->delete_armed = 0;
+        app->delete_armed[0] = '\0';
 
     if (menu_id == kFileMenuID) {
         if (item == 1) {

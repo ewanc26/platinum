@@ -65,7 +65,7 @@ void platinum_application_delete_post(platinum_application *app)
     if (client != NULL) {
         session = platinum_atproto_client_session(client);
         if (session == NULL || session->did[0] == '\0') {
-            app->delete_armed = 0;
+            app->delete_armed[0] = '\0';
             strcpy(app->timeline.status, "Session expired. Sign in again.");
             platinum_application_invalidate(app);
             return;
@@ -75,7 +75,7 @@ void platinum_application_delete_post(platinum_application *app)
         bridge = platinum_session_bridge(&app->session);
         config = platinum_session_config(&app->session);
         if (bridge == NULL || config == NULL) {
-            app->delete_armed = 0;
+            app->delete_armed[0] = '\0';
             strcpy(app->timeline.status,
                    "Deleting a post needs a signed-in account or a paired bridge.");
             platinum_application_invalidate(app);
@@ -86,19 +86,17 @@ void platinum_application_delete_post(platinum_application *app)
 
     post = &app->timeline.posts[index];
     if (!platinum_post_uri_is_in_repo(post->uri, owner_did)) {
-        app->delete_armed = 0;
+        app->delete_armed[0] = '\0';
         strcpy(app->timeline.status, "That is not your post, so I can't delete it.");
         platinum_application_invalidate(app);
         return;
     }
-    if (!app->delete_armed) {
-        app->delete_armed = 1;
+    if (!platinum_post_confirm_delete(app->delete_armed, post->uri)) {
         strcpy(app->timeline.status,
                "Choose Delete My Post again to delete this post for good. Any other menu choice cancels.");
         platinum_application_invalidate(app);
         return;
     }
-    app->delete_armed = 0;
 
     status = client != NULL
                  ? platinum_atproto_delete_post(client, post->uri)
