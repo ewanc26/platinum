@@ -323,5 +323,5 @@ void platinum_pairing_set_status(platinum_pairing *pairing,
     pairing->status[length] = '\0';
 
     if (pairing->window != NULL)
-        InvalRect(&pairing->window->portRect);
+        platinum_window_invalidate(pairing->window);
 }

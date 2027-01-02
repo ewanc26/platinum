@@ -207,6 +207,11 @@ OSErr platinum_window_open(WindowPtr *window, const Rect *bounds,
     return memFullErr;
 }
 
+void platinum_window_invalidate(WindowPtr window)
+{
+    (void)window;
+}
+
 void DisposeWindow(WindowPtr window)
 {
     (void)window;

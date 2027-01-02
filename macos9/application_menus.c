@@ -1,6 +1,7 @@
 /* The menu bar: building it and acting on a choice. */
 
 #include "application_internal.h"
+#include "drawutil.h"
 #include "textfield.h"
 #include <Sound.h>
 
@@ -429,8 +430,7 @@ static void edit_front_field(platinum_application *app, short item)
     } else if (item == 5)
         platinum_textfield_select_all(field);
     /* The window may draw a count or a frame around what changed. */
-    SetPort((GrafPtr)FrontWindow());
-    InvalRect(&FrontWindow()->portRect);
+    platinum_window_invalidate(FrontWindow());
 }
 
 void platinum_application_handle_menu(platinum_application *app,

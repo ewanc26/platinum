@@ -12,6 +12,18 @@ OSErr platinum_window_open(WindowPtr *window, const Rect *bounds, ConstStr255Par
     return *window != NULL ? noErr : memFullErr;
 }
 
+void platinum_window_invalidate(WindowPtr window)
+{
+    GrafPtr old_port;
+
+    if (window == NULL)
+        return;
+    GetPort(&old_port);
+    SetPort((GrafPtr)window);
+    InvalRect(&window->portRect);
+    SetPort(old_port);
+}
+
 void platinum_draw_button(const Rect *bounds, StringPtr title)
 {
     long width;

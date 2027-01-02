@@ -642,13 +642,13 @@ int platinum_conversations_handle_event(
             if (platinum_scrollbar_handle_mouse(
                     &conversations->list_scrollbar, event,
                     &conversations->list_row)) {
-                InvalRect(&conversations->window->portRect);
+                platinum_window_invalidate(conversations->window);
                 return PLATINUM_CONVERSATIONS_NONE;
             }
             if (platinum_scrollbar_handle_mouse(
                     &conversations->message_scrollbar, event,
                     &conversations->message_row)) {
-                InvalRect(&conversations->window->portRect);
+                platinum_window_invalidate(conversations->window);
                 return PLATINUM_CONVERSATIONS_NONE;
             }
 
@@ -656,14 +656,14 @@ int platinum_conversations_handle_event(
             GlobalToLocal(&where);
             {
                 int action = conversations_click(conversations, where);
-                InvalRect(&conversations->window->portRect);
+                platinum_window_invalidate(conversations->window);
                 return action;
             }
 
         case keyDown:
             {
                 int action = conversations_key(conversations, event);
-                InvalRect(&conversations->window->portRect);
+                platinum_window_invalidate(conversations->window);
                 return action;
             }
 
@@ -672,7 +672,7 @@ int platinum_conversations_handle_event(
                 conversations->composer != NULL) {
                 platinum_textfield_key(conversations->composer, event,
                                        PLATINUM_CONVERSATION_SEND_MAX, 1);
-                InvalRect(&conversations->window->portRect);
+                platinum_window_invalidate(conversations->window);
             }
             return PLATINUM_CONVERSATIONS_NONE;
 
@@ -711,5 +711,5 @@ void platinum_conversations_set_status(platinum_conversations *conversations,
         conversations->status[length] = '\0';
     }
     if (conversations->window != NULL)
-        InvalRect(&conversations->window->portRect);
+        platinum_window_invalidate(conversations->window);
 }

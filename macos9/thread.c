@@ -257,7 +257,7 @@ int platinum_thread_handle_event(platinum_thread *thread, EventRecord *event)
 
             if (platinum_scrollbar_handle_mouse(&thread->scrollbar, event,
                                                 &thread->scroll_row)) {
-                InvalRect(&thread->window->portRect);
+                platinum_window_invalidate(thread->window);
                 return PLATINUM_THREAD_NONE;
             }
             close_rect = thread_close_rect(thread);
@@ -287,7 +287,7 @@ int platinum_thread_handle_event(platinum_thread *thread, EventRecord *event)
                         thread->key_focus = thread->key_focus >= last
                                             ? 0
                                             : (short)(thread->key_focus + 1);
-                    InvalRect(&thread->window->portRect);
+                    platinum_window_invalidate(thread->window);
                     return PLATINUM_THREAD_NONE;
                 }
                 if (platinum_panel_key_is_return(event)) {
@@ -333,7 +333,7 @@ int platinum_thread_handle_event(platinum_thread *thread, EventRecord *event)
                 default:
                     break;
             }
-            InvalRect(&thread->window->portRect);
+            platinum_window_invalidate(thread->window);
             return PLATINUM_THREAD_NONE;
 
         default:
