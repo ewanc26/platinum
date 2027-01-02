@@ -594,13 +594,14 @@ static wf_status conversations_fetch_list(
         conversations_index_of(conversations, conversations->selected_id) < 0)
         platinum_conversations_close_conversation(conversations);
 
-    if (!append) {
-        if (conversations->count == 0)
-            conversations_status(conversations, "No conversations.");
-        else if (conversations->selected_id[0] == '\0')
-            conversations_status(conversations,
-                                 "Choose a conversation from the list.");
-    }
+    if (conversations->count == 0)
+        conversations_status(conversations, "No conversations.");
+    else if (conversations->selected_id[0] == '\0')
+        conversations_status(conversations,
+                             "Choose a conversation from the list.");
+    else
+        conversations_status(conversations,
+                             "Return opens a conversation. Command-R refreshes.");
 
     return WF_OK;
 }

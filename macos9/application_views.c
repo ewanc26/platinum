@@ -1068,6 +1068,16 @@ static int chat_refused(platinum_application *app,
     return platinum_session_bridge_same_account(&app->session) != NULL;
 }
 
+/* A stale bridge pairing must not end a native session that still works: the
+ * window's status already says to pair again. */
+static void chat_recover(platinum_application *app, wf_status status)
+{
+    if (status == WF_ERR_AUTH && app->conversations.native_refused &&
+        platinum_session_bridge_same_account(&app->session) != NULL)
+        return;
+    platinum_application_recover_auth(app, status);
+}
+
 void platinum_application_open_conversations(platinum_application *app)
 {
     platinum_screen_state state;
@@ -1113,7 +1123,7 @@ void platinum_application_refresh_conversations(platinum_application *app)
     if (chat_refused(app, client, status))
         status = platinum_conversations_refresh(
             &app->conversations, platinum_session_bridge(&app->session));
-    platinum_application_recover_auth(app, status);
+    chat_recover(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
 }
@@ -1141,7 +1151,7 @@ void platinum_application_older_conversations(platinum_application *app)
         status = platinum_conversations_load_older(
             &app->conversations, platinum_session_bridge(&app->session),
             &dropped);
-    platinum_application_recover_auth(app, status);
+    chat_recover(app, status);
     if (dropped > 0) {
         app->conversations.list_row -= (short)dropped;
         if (app->conversations.list_row < 0)
@@ -1171,7 +1181,7 @@ void platinum_application_open_conversation(platinum_application *app)
     if (chat_refused(app, client, status))
         status = platinum_conversations_open_selected(
             &app->conversations, platinum_session_bridge(&app->session), -1);
-    platinum_application_recover_auth(app, status);
+    chat_recover(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
 }
@@ -1199,7 +1209,7 @@ void platinum_application_older_messages(platinum_application *app)
         status = platinum_conversations_load_older_messages(
             &app->conversations, platinum_session_bridge(&app->session),
             &dropped);
-    platinum_application_recover_auth(app, status);
+    chat_recover(app, status);
     if (dropped > 0) {
         app->conversations.message_row -= (short)dropped;
         if (app->conversations.message_row < 0)
@@ -1248,7 +1258,7 @@ void platinum_application_send_message(platinum_application *app)
         platinum_conversations_set_status(
             &app->conversations,
             "Not sent. Press Send again to use the bridge.");
-    platinum_application_recover_auth(app, status);
+    chat_recover(app, status);
     if (app->conversations.window != NULL)
         InvalRect(&app->conversations.window->portRect);
 }
