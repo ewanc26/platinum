@@ -364,9 +364,9 @@ void platinum_application_handle_menu(platinum_application *app,
             /* Close acts on the front window; closing the main window quits,
              * as its close box does. */
             if (!platinum_application_close_window(app, FrontWindow()))
-                app->running = 0;
+                platinum_application_quit(app);
         } else if (item == 5) {
-            app->running = 0;
+            platinum_application_quit(app);
         }
     } else if (menu_id == kEditMenuID) {
         if (item == 6)
@@ -451,9 +451,9 @@ void platinum_application_handle_menu(platinum_application *app,
 
 /*
  * The command keys that mean the same whichever window is in front go through
- * their menu item. The rest are left to the front window, which has its own
- * meaning for some of them: Command-R refreshes that window, and Command-W
- * is refused while a post or a sign-in is in progress.
+ * their menu item. The rest are left to the front window: some have their own
+ * meaning there (Command-R refreshes Notifications, not the timeline), and
+ * Command-W is refused while a post or a sign-in is in progress.
  */
 int platinum_application_command_key(platinum_application *app,
                                      const EventRecord *event)

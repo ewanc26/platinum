@@ -84,8 +84,13 @@ OSErr platinum_search_open(platinum_search *search, int mode)
     if (search == NULL)
         return paramErr;
     if (search->window != NULL) {
-        SelectWindow(search->window);
-        return noErr;
+        if (search->mode == mode) {
+            SelectWindow(search->window);
+            return noErr;
+        }
+        /* Asked for another kind of search: a fresh window for it, so that
+         * Return cannot act on the old kind. */
+        platinum_search_close(search);
     }
 
     memset(search, 0, sizeof(*search));
