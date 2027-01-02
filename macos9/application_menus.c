@@ -1,6 +1,8 @@
 /* The menu bar: building it and acting on a choice. */
 
 #include "application_internal.h"
+#include "textfield.h"
+#include <Sound.h>
 
 static unsigned char kFileMenu[] = { 4, 'F', 'i', 'l', 'e' };
 
@@ -335,6 +337,100 @@ void platinum_application_dispose_menus(platinum_application *app)
     DrawMenuBar();
 }
 
+/* The field typing goes to in the front window, with the limit its own key
+ * handler applies. The password is not a TextEdit field and is left out. */
+static TEHandle front_field(platinum_application *app, long *max_chars,
+                            int *single_line)
+{
+    WindowPtr front;
+
+    front = FrontWindow();
+    *single_line = 1;
+    if (front == NULL)
+        return NULL;
+    if (front == app->compose.window && !app->compose.posting) {
+        *max_chars = PLATINUM_COMPOSE_MAX_TEXT;
+        *single_line = 0;
+        return app->compose.text;
+    }
+    if (front == app->pairing.window) {
+        *max_chars = app->pairing.active_field == 0 ? PLATINUM_PAIRING_URL_MAX
+                                                    : PLATINUM_PAIRING_CODE_MAX;
+        return app->pairing.active_field == 0 ? app->pairing.bridge_url
+                                              : app->pairing.code;
+    }
+    if (front == app->search.window &&
+        platinum_search_field_has_keys(&app->search)) {
+        *max_chars = PLATINUM_SEARCH_MAX;
+        return app->search.field;
+    }
+    if (front == app->conversations.window &&
+        app->conversations.composer_focused) {
+        *max_chars = PLATINUM_CONVERSATION_SEND_MAX;
+        return app->conversations.composer;
+    }
+    if (front == app->apppw.window && !app->apppw.resolving &&
+        !app->apppw.signed_in &&
+        app->apppw.key_focus == PLATINUM_APPPW_FOCUS_HANDLE) {
+        *max_chars = PLATINUM_APPPW_HANDLE_MAX;
+        return app->apppw.handle;
+    }
+    return NULL;
+}
+
+static void set_item_enabled(MenuHandle menu, short item, int enabled)
+{
+    if (enabled)
+        EnableItem(menu, item);
+    else
+        DisableItem(menu, item);
+}
+
+/* Dim Cut, Copy, Paste and Select All by what the front window can do now.
+ * Undo stays dim: TextEdit keeps nothing to undo from. */
+void platinum_application_update_edit_menu(platinum_application *app)
+{
+    TEHandle field;
+    long max_chars;
+    int single_line;
+    int selected;
+
+    if (app == NULL || app->edit_menu == NULL)
+        return;
+    field = front_field(app, &max_chars, &single_line);
+    selected = field != NULL && (*field)->selEnd > (*field)->selStart;
+    set_item_enabled(app->edit_menu, 2, selected);
+    set_item_enabled(app->edit_menu, 3, selected);
+    set_item_enabled(app->edit_menu, 4,
+                     field != NULL && platinum_textfield_can_paste());
+    set_item_enabled(app->edit_menu, 5,
+                     field != NULL &&
+                     platinum_textfield_length(field) > 0);
+}
+
+static void edit_front_field(platinum_application *app, short item)
+{
+    TEHandle field;
+    long max_chars;
+    int single_line;
+
+    field = front_field(app, &max_chars, &single_line);
+    if (field == NULL)
+        return;
+    if (item == 2)
+        platinum_textfield_cut(field);
+    else if (item == 3)
+        platinum_textfield_copy_selection(field);
+    else if (item == 4) {
+        if (!platinum_textfield_paste(field, max_chars, single_line))
+            SysBeep(1); /* too long for the field */
+    } else if (item == 5)
+        platinum_textfield_select_all(field);
+    /* The window may draw a count or a frame around what changed. */
+    SetPort((GrafPtr)FrontWindow());
+    InvalRect(&FrontWindow()->portRect);
+}
+
 void platinum_application_handle_menu(platinum_application *app,
                                              long choice)
 {
@@ -371,6 +467,8 @@ void platinum_application_handle_menu(platinum_application *app,
     } else if (menu_id == kEditMenuID) {
         if (item == 6)
             platinum_application_open_preferences(app);
+        else if (item >= 2 && item <= 5)
+            edit_front_field(app, item);
     } else if (menu_id == kViewMenuID) {
         if (item == 1) {
             platinum_application_refresh_timeline(app);
@@ -468,6 +566,7 @@ int platinum_application_command_key(platinum_application *app,
         (event->modifiers & cmdKey) == 0)
         return 0;
 
+    platinum_application_update_edit_menu(app);
     choice = MenuKey((short)(event->message & charCodeMask));
     menu_id = (short)((choice >> 16) & 0xFFFF);
     item = (short)(choice & 0xFFFF);
@@ -479,7 +578,7 @@ int platinum_application_command_key(platinum_application *app,
         take = item == 1 || item == 2 || item == 5 ||
                (item == 4 && front == app->window);
     else if (menu_id == kEditMenuID)
-        take = item == 6;
+        take = item >= 2 && item <= 6;
     else if (menu_id == kViewMenuID)
         take = item == 8;
     else if (menu_id == kPostMenuID)

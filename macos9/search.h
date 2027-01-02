@@ -43,6 +43,8 @@ void platinum_search_close(platinum_search *search);
 int platinum_search_handle_event(platinum_search *search, EventRecord *event);
 void platinum_search_draw(platinum_search *search);
 void platinum_search_set_status(platinum_search *search, const char *status);
+/* 1 when the field is showing and has the keyboard, so Edit may act on it. */
+int platinum_search_field_has_keys(const platinum_search *search);
 
 /*
  * Turn what was typed (MacRoman) into the query to send: surrounding spaces

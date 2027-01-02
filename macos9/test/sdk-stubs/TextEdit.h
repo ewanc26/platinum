@@ -24,6 +24,8 @@ void TEDispose(TEHandle hTE);
 
 void TEInit(void);
 void TEKey(short key, TEHandle hTE);
+void TEDelete(TEHandle hTE);
+void TEInsert(const void *text, long length, TEHandle hTE);
 void TEClick(Point pt, Boolean fExtend, TEHandle hTE);
 void TEActivate(TEHandle hTE);
 void TEDeactivate(TEHandle hTE);

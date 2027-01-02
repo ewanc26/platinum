@@ -39,6 +39,7 @@ typedef long Fixed;
 typedef SInt16 OSErr; /* 16 bits on the classic Toolbox */
 typedef SInt32 OSStatus;
 typedef UInt32 FourCharCode;
+typedef FourCharCode ResType;
 
 typedef struct StubPoint { short v; short h; } Point;
 typedef struct StubRect { short top; short left; short bottom; short right; } Rect;

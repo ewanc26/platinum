@@ -95,6 +95,120 @@ SignedByte HGetState(Handle h) { (void)h; return 0; }
 void HSetState(Handle h, SignedByte s) { (void)h; (void)s; }
 void HLock(Handle h) { (void)h; }
 
+void TEDelete(TEHandle hTE)
+{
+    TERec *r = *hTE;
+
+    memmove(fake_text + r->selStart, fake_text + r->selEnd,
+            (size_t)(r->teLength - r->selEnd));
+    r->teLength = (short)(r->teLength - (r->selEnd - r->selStart));
+    r->selEnd = r->selStart;
+}
+
+void TEInsert(const void *text, long length, TEHandle hTE)
+{
+    TERec *r = *hTE;
+
+    memmove(fake_text + r->selStart + length, fake_text + r->selStart,
+            (size_t)(r->teLength - r->selStart));
+    memcpy(fake_text + r->selStart, text, (size_t)length);
+    r->teLength = (short)(r->teLength + length);
+    r->selStart = (short)(r->selStart + length);
+    r->selEnd = r->selStart;
+}
+
+/* The desk scrap and the one handle a paste allocates. */
+static char scrap[2048];
+static long scrap_length;
+static char held[2048];
+static char *held_ptr = held;
+static int handles_out;
+
+Handle NewHandle(Size byteCount) { (void)byteCount; ++handles_out; return &held_ptr; }
+void DisposeHandle(Handle h) { (void)h; --handles_out; }
+long ZeroScrap(void) { scrap_length = 0; return 0; }
+
+long PutScrap(long length, ResType theType, const void *source)
+{
+    (void)theType;
+    memcpy(scrap, source, (size_t)length);
+    scrap_length = length;
+    return 0;
+}
+
+long GetScrap(Handle destination, ResType theType, long *offset)
+{
+    (void)theType;
+    *offset = 0;
+    if (scrap_length == 0)
+        return -102; /* noTypeErr */
+    if (destination != NULL)
+        memcpy(held, scrap, (size_t)scrap_length);
+    return scrap_length;
+}
+
+static void set_scrap(const char *text)
+{
+    ZeroScrap();
+    PutScrap((long)strlen(text), 0, text);
+}
+
+static int holds(TEHandle f, const char *expected)
+{
+    char buffer[64];
+
+    return platinum_textfield_copy(f, buffer, sizeof(buffer)) >= 0 &&
+           strcmp(buffer, expected) == 0;
+}
+
+static void test_edit(TEHandle f)
+{
+    ZeroScrap();
+    check(!platinum_textfield_can_paste(), "an empty scrap offers nothing");
+    check(platinum_textfield_paste(f, 10, 1) == 0, "and pastes nothing");
+
+    platinum_textfield_set(f, "abcdef");
+    TESetSelect(1, 3, f);
+    platinum_textfield_copy_selection(f);
+    check(scrap_length == 2 && memcmp(scrap, "bc", 2) == 0, "copy puts the selection on the scrap");
+    check(holds(f, "abcdef"), "and leaves the field alone");
+    check(platinum_textfield_can_paste(), "the scrap now offers text");
+
+    TESetSelect(4, 6, f);
+    platinum_textfield_cut(f);
+    check(holds(f, "abcd") && memcmp(scrap, "ef", 2) == 0, "cut moves the selection to the scrap");
+    platinum_textfield_cut(f);
+    check(scrap_length == 2 && memcmp(scrap, "ef", 2) == 0, "cut with nothing selected keeps the scrap");
+    platinum_textfield_copy_selection(f);
+    check(scrap_length == 2, "so does copy");
+
+    TESetSelect(0, 2, f);
+    check(platinum_textfield_paste(f, 10, 1) == 1 && holds(f, "efcd"), "paste replaces the selection");
+
+    set_scrap("12345678");
+    TESetSelect(4, 4, f);
+    check(platinum_textfield_paste(f, 10, 1) == 0 && holds(f, "efcd"),
+          "text past the limit is refused whole");
+    TESetSelect(0, 4, f);
+    check(platinum_textfield_paste(f, 10, 1) == 1 && holds(f, "12345678"),
+          "a selection counts as room");
+
+    platinum_textfield_set(f, "");
+    set_scrap("one\rtwo");
+    check(platinum_textfield_paste(f, 20, 1) == 1 && holds(f, "one"),
+          "a single-line field takes the first line");
+    platinum_textfield_set(f, "");
+    set_scrap("\rtwo");
+    check(platinum_textfield_paste(f, 20, 1) == 0, "an empty first line pastes nothing");
+    set_scrap("a\r\nb\nc\td");
+    check(platinum_textfield_paste(f, 20, 0) == 1 && holds(f, "a\rb\rc d"),
+          "line ends become Return and other controls spaces");
+    check(handles_out == 0, "every paste handle is disposed");
+
+    platinum_textfield_select_all(f);
+    check((*f)->selStart == 0, "select all starts at the beginning");
+}
+
 static EventRecord key_event(int ch, unsigned long modifiers)
 {
     EventRecord e;
@@ -164,6 +278,8 @@ static void test_all(void)
     e.what = mouseDown;
     check(platinum_textfield_key(f, &e, 6, 0) == 0, "only key events are handled");
     check(platinum_textfield_key(NULL, &e, 6, 0) == 0, "no field, no key");
+
+    test_edit(f);
 }
 
 int main(void)

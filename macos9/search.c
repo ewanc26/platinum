@@ -296,6 +296,16 @@ int platinum_search_handle_event(platinum_search *search, EventRecord *event)
     return PLATINUM_SEARCH_NONE;
 }
 
+int platinum_search_field_has_keys(const platinum_search *search)
+{
+    platinum_panel panel;
+
+    if (search == NULL || search->window == NULL || search->field == NULL)
+        return 0;
+    search_panel(search, &panel);
+    return !platinum_panel_is_active(&panel) && search->focus == 0;
+}
+
 long platinum_search_query(const platinum_search *search, char *utf8,
                            long capacity)
 {
