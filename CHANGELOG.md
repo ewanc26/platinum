@@ -22,6 +22,8 @@ pull request.
 
 ### Fixed
 
+- The main window now repaints after another window has closed, such as Sign In. Until then refreshing and moving the selection looked like they did nothing. ([#253](https://github.com/ewanc26/platinum/pull/253))
+- Down on the last row now loads older posts, and Command-L, E, J, T and I now act on the selected post. Until then the keys did nothing; only the menus worked. ([#253](https://github.com/ewanc26/platinum/pull/253))
 - The Add Muted Word menu item ends in an ellipsis, since it opens a window that asks for the word. ([#252](https://github.com/ewanc26/platinum/pull/252))
 - Push buttons are drawn with rounded corners, as Mac OS buttons are, instead of as plain boxes. ([#252](https://github.com/ewanc26/platinum/pull/252))
 - File > Close Window closes the front window. With Notifications, Thread, Profile and most other windows in front it quit Platinum instead. ([#252](https://github.com/ewanc26/platinum/pull/252))
