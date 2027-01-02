@@ -68,9 +68,6 @@ int platinum_avatar_want(platinum_avatar_cache *cache, const char *ref);
 int platinum_avatar_fulfil(platinum_avatar_cache *cache, const char *ref,
                            void *picture);
 
-/* Give up a pending slot without failing it, so `ref` can be asked for again. */
-void platinum_avatar_forget(platinum_avatar_cache *cache, const char *ref);
-
 /* Empty every failed slot, so those references are asked for again. */
 void platinum_avatar_retry_failed(platinum_avatar_cache *cache);
 
