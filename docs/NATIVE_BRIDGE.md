@@ -10,6 +10,10 @@ The direction is that the whole bridge ends up native: every route in
 added to the Node bridge alone. The native binary can now sign in and hold a
 session, so Node is the runnable reference, not the destination.
 
+What still differs from Node, what cannot yet be done in C and the order for
+removing the Node routes are in
+[architecture/node-bridge-removal.md](architecture/node-bridge-removal.md).
+
 ## Parts
 
 Status as of the last update to this file. "Done" means implemented, tested in
