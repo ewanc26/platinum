@@ -167,6 +167,38 @@ static void canned_timeline(void)
     fake_body = out;
 }
 
+/* XRPC queries reach the script as the method name; their parameters are
+ * recorded by the stub. */
+static int canned_has_param(const char *name)
+{
+    size_t i;
+
+    for (i = 0; i < last_param_count; i++) {
+        if (strcmp(last_param_names[i], name) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+/* Two pages of twenty conversations, the first with a cursor to the second. */
+static void canned_convos(int older)
+{
+    static char out[8192];
+    long used;
+    int i;
+
+    used = sprintf(out, "{\"convos\":[");
+    for (i = 0; i < 20; i++)
+        used += sprintf(
+            out + used,
+            "%s{\"id\":\"c%d-%d\",\"members\":[{\"did\":\"did:plc:other%d\","
+            "\"handle\":\"friend%d.example.com\",\"displayName\":"
+            "\"%s friend %d\"}],\"unreadCount\":0}",
+            i == 0 ? "" : ",", older, i, i, i, older ? "Older" : "Newest", i);
+    sprintf(out + used, "]%s}", older ? "" : ",\"cursor\":\"next\"");
+    canned_text(out);
+}
+
 static void canned_script(int call, int method, const char *url,
                           const char *body)
 {
@@ -224,6 +256,8 @@ static void canned_script(int call, int method, const char *url,
                 "\"Canned profile.\",\"followersCount\":10,"
                 "\"followsCount\":20,\"postsCount\":30}", canned_handle);
         canned_text(small);
+    } else if (strstr(url, "chat.bsky.convo.listConvos") != NULL) {
+        canned_convos(canned_has_param("cursor"));
     } else if (strstr(url, "listNotifications") != NULL) {
         canned_text("{\"notifications\":[]}");
     }

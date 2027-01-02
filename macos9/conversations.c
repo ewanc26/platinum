@@ -85,6 +85,40 @@ static Rect older_rect(const platinum_conversations *conversations)
     return rect;
 }
 
+/* In the list's header: older conversations replace the ones shown, since the
+ * window holds one page. Refresh goes back to the newest. */
+static Rect more_rect(void)
+{
+    Rect rect;
+
+    SetRect(&rect, 180, 6, 246, 26);
+    return rect;
+}
+
+/* Tab's ring: 0 the content, then Close, Send and whichever Older buttons are
+ * showing (3 for messages, 5 for conversations). */
+static short conversations_next_focus(
+    const platinum_conversations *conversations, short focus, int backwards)
+{
+    short ring[5];
+    short count;
+    short i;
+
+    count = 0;
+    ring[count++] = 0;
+    ring[count++] = 1;
+    ring[count++] = 2;
+    if (platinum_conversations_has_older_messages(conversations))
+        ring[count++] = 3;
+    if (platinum_conversations_has_older(conversations))
+        ring[count++] = 5;
+    for (i = 0; i < count; ++i) {
+        if (ring[i] == focus)
+            return ring[(i + (backwards ? count - 1 : 1)) % count];
+    }
+    return 0;
+}
+
 static Rect composer_rect(const platinum_conversations *conversations)
 {
     Rect rect;
@@ -387,6 +421,12 @@ void platinum_conversations_draw(platinum_conversations *conversations)
 
     platinum_draw_text("Conversations", 12, 22);
     platinum_draw_text("Messages", 268, 22);
+    if (platinum_conversations_has_older(conversations)) {
+        button = more_rect();
+        platinum_draw_button(&button, kOlder);
+        if (conversations->focus == 5)
+            conversations_draw_focus(&button);
+    }
 
     conversations_draw_list(conversations);
     conversations_draw_messages(conversations);
@@ -470,6 +510,12 @@ static int conversations_click(platinum_conversations *conversations,
         return PLATINUM_CONVERSATIONS_NONE;
     }
 
+    if (platinum_conversations_has_older(conversations)) {
+        rect = more_rect();
+        if (PtInRect(where, &rect))
+            return PLATINUM_CONVERSATIONS_LOAD_OLDER;
+    }
+
     if (where.h < 250) {
         list_rows(conversations, &visible);
         if (where.v >= 22) {
@@ -514,19 +560,9 @@ static int conversations_key(platinum_conversations *conversations,
                 conversations->focus =
                     conversations->focus == 1 ? 4 : 1;
         } else {
-            short last;
-
-            last = platinum_conversations_has_older_messages(conversations)
-                       ? 3
-                       : 2;
-            if ((event->modifiers & shiftKey) != 0)
-                conversations->focus = conversations->focus <= 0
-                                           ? last
-                                           : (short)(conversations->focus - 1);
-            else
-                conversations->focus = conversations->focus >= last
-                                           ? 0
-                                           : (short)(conversations->focus + 1);
+            conversations->focus = conversations_next_focus(
+                conversations, conversations->focus,
+                (event->modifiers & shiftKey) != 0);
         }
         if (conversations->focus != 0) {
             conversations->composer_focused = 0;
@@ -547,6 +583,9 @@ static int conversations_key(platinum_conversations *conversations,
             return PLATINUM_CONVERSATIONS_SEND;
         if (!platinum_panel_is_active(&panel) && conversations->focus == 3)
             return PLATINUM_CONVERSATIONS_OLDER_MESSAGES;
+        if (!platinum_panel_is_active(&panel) && conversations->focus == 5 &&
+            platinum_conversations_has_older(conversations))
+            return PLATINUM_CONVERSATIONS_LOAD_OLDER;
     }
 
     if ((event->modifiers & cmdKey) != 0) {
