@@ -77,7 +77,8 @@ int platinum_avatar_load_one(platinum_avatar_cache *cache,
                                      (const unsigned char *)response.body,
                                      (long)response.body_len);
             } else if (status != WF_ERR_HTTP || response.status < 400 ||
-                       response.status >= 500) {
+                       response.status >= 500 || response.status == 408 ||
+                       response.status == 429) {
                 /* Failed too, so the next call moves on to another. */
                 wf_response_free(&response);
                 (void)platinum_avatar_fulfil(cache, ref, NULL);

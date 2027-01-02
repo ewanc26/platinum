@@ -122,6 +122,10 @@ static void test_load(void)
               PLATINUM_AVATAR_LOAD_READY && strstr(last_url, "/three@jpeg") != NULL,
           "a retry asks for the failed one again");
     fake_status = (int)WF_ERR_HTTP;
+    fake_http_status = 429;
+    platinum_avatar_cache_dispose(&cache);
+    check(platinum_avatar_load_one(&cache, http, posts, 3, 2, 1, decode, NULL) ==
+              PLATINUM_AVATAR_LOAD_OFFLINE, "a rate limit backs off");
     fake_http_status = 404;
     platinum_avatar_cache_dispose(&cache);
     fake_call_count = 0;
