@@ -25,6 +25,11 @@ test('a ref is taken from a CDN url and from nothing else', () => {
   assert.equal(refFromCdnUrl('https://evil.example/img/avatar/plain/did:plc:abc/bafy@jpeg'), undefined)
   assert.equal(refFromCdnUrl('http://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy@jpeg'), undefined)
   assert.equal(refFromCdnUrl(undefined), undefined)
+  // The AppView's links carry no suffix, and the CDN answers those with WebP.
+  assert.equal(refFromCdnUrl('https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy'), 'avatar/plain/did:plc:abc/bafy@jpeg')
+  assert.equal(refFromCdnUrl('https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:abc/bafy'), 'feed_thumbnail/plain/did:plc:abc/bafy@jpeg')
+  assert.equal(refFromCdnUrl('https://cdn.bsky.app/img/avatar/plain/did:plc:abc/bafy@webp'), undefined)
+  assert.equal(refFromCdnUrl('https://cdn.bsky.app/img/avatar/plain/did:plc:abc/'), undefined)
 })
 
 test('width and depth are bounded', () => {

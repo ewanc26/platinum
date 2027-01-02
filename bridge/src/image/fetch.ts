@@ -14,11 +14,17 @@ export function validImageRef(value: unknown): string | undefined {
   return typeof value === 'string' && value.length <= 300 && REF.test(value) ? value : undefined
 }
 
-/** The ref for a CDN URL the AppView gave us, or undefined if it isn't one we would serve. */
+/**
+ * The ref for a CDN URL the AppView gave us, or undefined if it isn't one we would serve.
+ * The AppView links images with no format suffix, which the CDN answers with WebP; the
+ * suffix added here asks for JPEG, which is what we can decode.
+ */
 export function refFromCdnUrl(url: unknown): string | undefined {
   if (typeof url !== 'string') return undefined
   const prefix = `https://${CDN_HOST}/img/`
-  return url.startsWith(prefix) ? validImageRef(url.slice(prefix.length)) : undefined
+  if (!url.startsWith(prefix)) return undefined
+  const path = url.slice(prefix.length)
+  return validImageRef(path.includes('@') ? path : `${path}@jpeg`)
 }
 
 export type Fetcher = (url: string) => Promise<Uint8Array>

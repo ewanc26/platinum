@@ -69,6 +69,8 @@ int
 platinum_cdn_ref(const char *url, char *out, size_t cap)
 {
     static const char prefix[] = "https://cdn.bsky.app/img/";
+    static const char suffix[] = "@jpeg";
+    char full[301 + sizeof suffix];
     const char *ref;
     size_t n;
 
@@ -77,10 +79,17 @@ platinum_cdn_ref(const char *url, char *out, size_t cap)
     if (url == NULL) return -1;
     if (strncmp(url, prefix, sizeof prefix - 1) != 0) return -1;
     ref = url + sizeof prefix - 1;
-    if (platinum_valid_image_ref(ref) != 0) return -1;
     n = strlen(ref);
-    if (n >= cap) return -1;
-    memcpy(out, ref, n + 1);
+    if (n + sizeof suffix > sizeof full) return -1;
+    memcpy(full, ref, n + 1);
+    /* The AppView's links carry no suffix, and the CDN answers those with WebP:
+     * ask for JPEG, which is what the route can decode. */
+    if (strchr(full, '@') == NULL) {
+        memcpy(full + n, suffix, sizeof suffix);
+        n += sizeof suffix - 1;
+    }
+    if (platinum_valid_image_ref(full) != 0 || n >= cap) return -1;
+    memcpy(out, full, n + 1);
     return 0;
 }
 
