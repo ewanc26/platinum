@@ -20,6 +20,7 @@ pull request.
 
 ### Fixed
 
+- The native bridge's `/v1/profile` now sends your avatar, and other people's, as the Node bridge does. It had left the field out. ([#233](https://github.com/ewanc26/platinum/pull/233))
 - Avatars and post images are no longer dropped. The AppView now links them without a format suffix, which both bridges refused; they now ask the CDN for JPEG. ([#231](https://github.com/ewanc26/platinum/pull/231))
 - Muting and unmuting from the Profile window now call `app.bsky.graph.muteActor` and `unmuteActor`, the methods the lexicon defines. The `app.bsky.actor.mute` and `unmute` names the Mac used do not exist. ([#226](https://github.com/ewanc26/platinum/pull/226))
 - The native bridge's `/v1/notifications` now returns valid JSON. No notification object in a page was closed, so a client could not read any non-empty reply. ([#228](https://github.com/ewanc26/platinum/pull/228))
