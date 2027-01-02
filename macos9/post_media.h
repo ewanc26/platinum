@@ -14,7 +14,9 @@ extern "C" {
  * what GET /v1/image takes; from a native AppView post `avatar` is the CDN URL
  * (avatar_load.h). Alt text and the card title are MacRoman, clipped to what fits.
  */
-#define PLATINUM_MEDIA_REF_MAX 192
+/* The bridges serve references of up to 300 characters, and one is refused
+ * rather than cut short, so the buffer holds the longest of them. */
+#define PLATINUM_MEDIA_REF_MAX 301
 #define PLATINUM_MEDIA_ALT_MAX 160
 #define PLATINUM_MEDIA_IMAGES_MAX 4
 #define PLATINUM_MEDIA_TITLE_MAX 101

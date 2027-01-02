@@ -72,7 +72,7 @@ static void test_bad_answers(void)
 static void test_refs_refused(void)
 {
     platinum_avatar_cache cache;
-    char long_ref[PLATINUM_MEDIA_REF_MAX + 8];
+    char long_ref[400];
 
     platinum_avatar_cache_init(&cache, release);
     check(platinum_avatar_want(&cache, NULL) == 0, "no ref is refused");
@@ -80,6 +80,8 @@ static void test_refs_refused(void)
     memset(long_ref, 'a', sizeof(long_ref) - 1);
     long_ref[sizeof(long_ref) - 1] = '\0';
     check(platinum_avatar_want(&cache, long_ref) == 0, "an over-long ref is refused");
+    long_ref[300] = '\0';
+    check(platinum_avatar_want(&cache, long_ref) == 1, "a 300 character ref is kept");
     platinum_avatar_cache_dispose(&cache);
 }
 
