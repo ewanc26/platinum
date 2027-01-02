@@ -1,5 +1,6 @@
 #include "search.h"
 #include "drawutil.h"
+#include "wraptext.h"
 #include "state_panel.h"
 #include "textfield.h"
 
@@ -178,7 +179,7 @@ void platinum_search_draw(platinum_search *search)
     platinum_draw_text(search->mode == PLATINUM_SEARCH_WORD ? "Press Return to add it."
                                                      : "Press Return to search.", 14, 80);
     if (search->status[0] != '\0')
-        platinum_draw_text(search->status, 14, 100);
+        platinum_draw_wrapped(search->status, 14, 100, 412, 14, 1);
 
     search_buttons(search, &cancel, &go);
     platinum_draw_button(&cancel, kCancel);

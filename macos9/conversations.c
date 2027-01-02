@@ -5,12 +5,13 @@
  */
 #include "conversations.h"
 #include "drawutil.h"
+#include "wraptext.h"
 #include "scrollbar.h"
 
 #include <Quickdraw.h>
 #include <string.h>
 
-#define ROW_HEIGHT 30
+#define ROW_HEIGHT 44
 #define MESSAGE_ROW_HEIGHT 34
 
 static unsigned char kTitle[] = {
@@ -252,11 +253,11 @@ static void conversations_draw_list(platinum_conversations *conversations)
         /* The open conversation is boxed so the message pane has a visible
          * subject. */
         if (strcmp(conversation->id, conversations->selected_id) == 0) {
-            SetRect(&row_rect, 8, top - 12, 246, top + 16);
+            SetRect(&row_rect, 8, top - 12, 246, top + 30);
             FrameRect(&row_rect);
         }
 
-        platinum_draw_text(conversation->name, 12, top);
+        platinum_draw_wrapped(conversation->name, 12, top, 190, 14, 1);
         if (conversation->unread > 0) {
             char count[16];
             long value;
@@ -279,10 +280,12 @@ static void conversations_draw_list(platinum_conversations *conversations)
         }
 
         if (conversation->handle[0] != '\0')
-            platinum_draw_text(conversation->handle, 12, top + 13);
+            platinum_draw_wrapped(conversation->handle, 12,
+                                  (short)(top + 13), 230, 14, 1);
 
         if (conversation->preview[0] != '\0')
-            platinum_draw_text(conversation->preview, 12, top + 24);
+            platinum_draw_wrapped(conversation->preview, 12,
+                                  (short)(top + 26), 230, 14, 1);
     }
 
     platinum_scrollbar_set_range(&conversations->list_scrollbar,
@@ -302,7 +305,7 @@ static void conversations_draw_messages(platinum_conversations *conversations)
     if (conversations->selected_id[0] == '\0') {
         platinum_draw_text("No conversation open.", 268, 60);
     } else {
-        platinum_draw_text(conversations->selected_name, 268, 44);
+        platinum_draw_wrapped(conversations->selected_name, 268, 44, 330, 14, 1);
     }
 
     for (row = 0; row < visible; ++row) {
@@ -329,9 +332,9 @@ static void conversations_draw_messages(platinum_conversations *conversations)
                                                       : "Them";
             strncpy(label, who, sizeof(label) - 1);
             label[sizeof(label) - 1] = '\0';
-            platinum_draw_text(label, 268, top);
+            platinum_draw_wrapped(label, 268, top, 46, 14, 1);
         }
-        platinum_draw_text(message->text, 320, top);
+        platinum_draw_wrapped(message->text, 320, top, 232, 14, 2);
         platinum_draw_text(message->time, 560, top);
     }
 
@@ -389,8 +392,10 @@ void platinum_conversations_draw(platinum_conversations *conversations)
     conversations_draw_messages(conversations);
 
     if (conversations->status[0] != '\0')
-        platinum_draw_text(conversations->status, 12,
-                           conversations->window->portRect.bottom - 60);
+        platinum_draw_wrapped(
+            conversations->status, 12,
+            (short)(conversations->window->portRect.bottom - 60),
+            (short)(conversations->window->portRect.right - 24), 14, 1);
 
     field_bounds = composer_rect(conversations);
     if (conversations->composer != NULL)

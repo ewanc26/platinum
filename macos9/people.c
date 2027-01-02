@@ -1,5 +1,6 @@
 #include "people.h"
 #include "drawutil.h"
+#include "wraptext.h"
 #include "scrollbar.h"
 
 #include <Quickdraw.h>
@@ -113,8 +114,8 @@ static void people_draw_row(const platinum_people *people, short index,
 
     item = &people->items[index];
     top = 52 + (row * kPeopleRowHeight);
-    platinum_draw_text(item->name, 12, top);
-    platinum_draw_text(item->handle, 240, top);
+    platinum_draw_wrapped(item->name, 12, top, 222, 14, 1);
+    platinum_draw_wrapped(item->handle, 240, top, 174, 14, 1);
     /* The selected row is framed and marked in words, not only by colour. */
     if (index == people->selected) {
         Rect box;
@@ -169,7 +170,7 @@ void platinum_people_draw(platinum_people *people)
         return;
     }
 
-    platinum_draw_text(people->heading, 12, 20);
+    platinum_draw_wrapped(people->heading, 12, 20, (short)(people->window->portRect.right - 24), 14, 1);
 
     visible = people_visible_rows(people);
     for (row = 0; row < visible; ++row) {
@@ -180,8 +181,10 @@ void platinum_people_draw(platinum_people *people)
     }
 
     if (people->status[0] != '\0')
-        platinum_draw_text(people->status, 12,
-                           people->window->portRect.bottom - 48);
+        platinum_draw_wrapped(people->status, 12,
+                              (short)(people->window->portRect.bottom - 48),
+                              (short)(people->window->portRect.right - 24),
+                              14, 1);
 
     platinum_draw_button(&close_rect, kClose);
     if (people->focus == 1)
