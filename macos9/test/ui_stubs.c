@@ -31,9 +31,11 @@ GrafPort qd;
 /* The text drawn, with where the pen was, for the tests that look. */
 const void *stub_text[256];
 short stub_text_x[256];
+short stub_text_y[256];
 short stub_text_length[256];
 int stub_text_count;
 static short stub_pen_x;
+static short stub_pen_y;
 
 void SetRect(Rect *r, short left, short top, short right, short bottom)
 {
@@ -94,7 +96,7 @@ void InvalRect(const Rect *r)
 void MoveTo(short x, short y)
 {
     stub_pen_x = x;
-    (void)y;
+    stub_pen_y = y;
 }
 
 void LineTo(short x, short y)
@@ -110,6 +112,7 @@ void DrawText(Ptr text, short length, short y)
     if (stub_text_count < 256) {
         stub_text[stub_text_count] = text + length;
         stub_text_x[stub_text_count] = stub_pen_x;
+        stub_text_y[stub_text_count] = stub_pen_y;
         stub_text_length[stub_text_count] = y;
         stub_text_count++;
     }
