@@ -152,13 +152,30 @@ static int window_open_is(WindowPtr candidate, WindowPtr owned)
     return owned != NULL && candidate == owned;
 }
 
-/* After a secondary window closes, the main window takes focus again. */
+/* After a secondary window closes, the one behind it is in front: raising the
+ * main window instead would let a second Command-W quit with windows open. */
 static void focus_main(platinum_application *app)
 {
-    SelectWindow(app->window);
     /* The current port may be the window just disposed. */
-    SetPort((GrafPtr)app->window);
+    SetPort((GrafPtr)FrontWindow());
     platinum_application_invalidate(app);
+}
+
+void platinum_application_quit(platinum_application *app)
+{
+    /* A new post is kept as a draft; a reply or a quote is not, so ask for it
+     * to be posted or cancelled first. */
+    if (app->compose.window != NULL &&
+        (app->compose.reply_uri[0] != '\0' ||
+         app->compose.quote_uri[0] != '\0') &&
+        platinum_textfield_length(app->compose.text) > 0) {
+        SelectWindow(app->compose.window);
+        SetPort((GrafPtr)app->compose.window);
+        platinum_compose_set_status(&app->compose,
+                                    "Post or cancel this before quitting.");
+        return;
+    }
+    app->running = 0;
 }
 
 /* One routine per kind of secondary window, so the mouse and key paths
@@ -326,7 +343,7 @@ static void handle_compose_action(platinum_application *app, int action)
 static void handle_main_action(platinum_application *app, int action)
 {
     if (action == PLATINUM_UI_ACTION_QUIT) {
-        app->running = 0;
+        platinum_application_quit(app);
     } else if (action == PLATINUM_UI_ACTION_REFRESH) {
         platinum_application_refresh_timeline(app);
     } else if (action == PLATINUM_UI_ACTION_COMPOSE) {
@@ -586,7 +603,7 @@ void platinum_application_handle_event(platinum_application *app,
                 HiliteMenu(0);
             } else if (part == inGoAway) {
                 if (window == app->window)
-                    app->running = 0;
+                    platinum_application_quit(app);
                 else
                     platinum_application_close_window(app, window);
             } else if (part == inDrag) {
