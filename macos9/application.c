@@ -693,8 +693,15 @@ void platinum_application_relayout(platinum_application *app)
 
 void platinum_application_invalidate(platinum_application *app)
 {
+    GrafPtr old_port;
+
     if (app == NULL || app->window == NULL)
         return;
 
+    /* InvalRect works on the current port, which after a secondary window has
+     * closed is that disposed window, not this one. */
+    GetPort(&old_port);
+    SetPort((GrafPtr)app->window);
     InvalRect(&app->window->portRect);
+    SetPort(old_port);
 }
