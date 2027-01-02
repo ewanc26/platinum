@@ -580,8 +580,9 @@ static wf_status conversations_fetch_list(
     wf_response_free(&response);
     conversations->loading = 0;
 
-    /* The open conversation can have been left since the last refresh. */
-    if (conversations->selected_id[0] != '\0' &&
+    /* The open conversation can have been left since the last refresh. Paging
+     * may push its row out, which is not leaving it. */
+    if (!append && conversations->selected_id[0] != '\0' &&
         conversations_index_of(conversations, conversations->selected_id) < 0)
         platinum_conversations_close_conversation(conversations);
 

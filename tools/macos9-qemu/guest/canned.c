@@ -180,7 +180,7 @@ static int canned_has_param(const char *name)
     return 0;
 }
 
-/* Two pages of twenty conversations, the first with a cursor to the second. */
+/* Twenty conversations with a cursor, then a last page of five. */
 static void canned_convos(int older)
 {
     static char out[8192];
@@ -188,7 +188,8 @@ static void canned_convos(int older)
     int i;
 
     used = sprintf(out, "{\"convos\":[");
-    for (i = 0; i < 20; i++)
+    /* A short last page, which is the harder one to show. */
+    for (i = 0; i < (older ? 5 : 20); i++)
         used += sprintf(
             out + used,
             "%s{\"id\":\"c%d-%d\",\"members\":[{\"did\":\"did:plc:other%d\","

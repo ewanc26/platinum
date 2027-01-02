@@ -85,13 +85,13 @@ static Rect older_rect(const platinum_conversations *conversations)
     return rect;
 }
 
-/* In the list's header: older conversations replace the ones shown, since the
- * window holds one page. Refresh goes back to the newest. */
+/* In the list's header, clear of the first row. The window holds one page, so
+ * older conversations push the newest off; Refresh goes back to them. */
 static Rect more_rect(void)
 {
     Rect rect;
 
-    SetRect(&rect, 180, 6, 246, 26);
+    SetRect(&rect, 180, 3, 246, 21);
     return rect;
 }
 
@@ -505,6 +505,8 @@ static int conversations_click(platinum_conversations *conversations,
     rect = composer_rect(conversations);
     if (PtInRect(where, &rect)) {
         conversations->composer_focused = 1;
+        /* Return now belongs to the message, not to a focused button. */
+        conversations->focus = 0;
         if (conversations->composer != NULL)
             TEActivate(conversations->composer);
         return PLATINUM_CONVERSATIONS_NONE;
@@ -524,6 +526,7 @@ static int conversations_click(platinum_conversations *conversations,
                 conversations->list_row + row < (short)conversations->count) {
                 conversations->list_row += row;
                 conversations->composer_focused = 0;
+                conversations->focus = 0;
                 if (conversations->composer != NULL)
                     TEDeactivate(conversations->composer);
                 return PLATINUM_CONVERSATIONS_OPEN;
