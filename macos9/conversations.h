@@ -97,7 +97,8 @@ typedef struct platinum_conversations {
     /* The native session was refused chat, so a paired bridge is used. */
     int native_refused;
     char status[PLATINUM_CONVERSATIONS_STATUS_MAX + 1];
-    /* 0 the content, 1 Close, 2 Send, 3 Older, 4 the panel action. */
+    /* 0 the content, 1 Close, 2 Send, 3 Older messages, 4 the panel action,
+     * 5 Older conversations. */
     short focus;
 } platinum_conversations;
 
