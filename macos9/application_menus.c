@@ -448,3 +448,47 @@ void platinum_application_handle_menu(platinum_application *app,
         platinum_application_invalidate(app);
     }
 }
+
+/*
+ * The command keys that mean the same whichever window is in front go through
+ * their menu item. The rest are left to the front window, which has its own
+ * meaning for some of them: Command-R refreshes that window, and Command-W
+ * is refused while a post or a sign-in is in progress.
+ */
+int platinum_application_command_key(platinum_application *app,
+                                     const EventRecord *event)
+{
+    long choice;
+    short menu_id;
+    short item;
+    WindowPtr front;
+    int take;
+
+    if (app == NULL || event == NULL || event->what != keyDown ||
+        (event->modifiers & cmdKey) == 0)
+        return 0;
+
+    choice = MenuKey((short)(event->message & charCodeMask));
+    menu_id = (short)((choice >> 16) & 0xFFFF);
+    item = (short)(choice & 0xFFFF);
+    front = FrontWindow();
+
+    take = 0;
+    if (menu_id == kFileMenuID)
+        /* New Post, Pair and Quit; Close only for the main window. */
+        take = item == 1 || item == 2 || item == 5 ||
+               (item == 4 && front == app->window);
+    else if (menu_id == kEditMenuID)
+        take = item == 6;
+    else if (menu_id == kViewMenuID)
+        take = item == 8;
+    else if (menu_id == kPostMenuID)
+        /* Follow acts on the Profile window's account. */
+        take = item == 5 && app->profile.window != NULL &&
+               front == app->profile.window;
+
+    if (take)
+        platinum_application_handle_menu(app, choice);
+    HiliteMenu(0);
+    return take;
+}
